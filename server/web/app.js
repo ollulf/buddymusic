@@ -178,7 +178,7 @@ function friendsPanel() {
     }
     list.replaceChildren(...friends.map(friendRow));
     empty.hidden = friends.some((f) => f.online);
-    empty.textContent = friends.length ? t("friends.nobody") : t("friends.none");
+    empty.textContent = friends.length ? "\u00a0" : t("friends.none");
   };
   onFriends(paint);
   const stop = () => {
