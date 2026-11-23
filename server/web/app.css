@@ -608,7 +608,6 @@ body:has(footer.player.pb:not([hidden])) .settings-rail { bottom: calc(var(--pb-
 @media (max-width: 560px) { .view-settings { --rail-w: min(var(--rail-x, 30px), 20px); } }
 .settings-list:empty { display: none; }
 .settings-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-2); background: var(--card); border: 2px solid var(--ink); box-shadow: var(--bevel); }
-.settings-item { display: flex; align-items: center; gap: var(--sp-2); }
 .settings-section, .settings-head { box-sizing: border-box; width: 100%; min-width: 0; }
 .settings-section h3 { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-md); }
 .settings-radios { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-2) 0; }

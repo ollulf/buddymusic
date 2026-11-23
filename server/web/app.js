@@ -10,7 +10,7 @@ import { Unauthorized } from "./dom.js";
 import { renderPlaylists, setPlaylistUser } from "./playlists.js";
 import { renderAdmin } from "./admin.js";
 import { t, relTime, lang } from "./i18n.js";
-import { renderSettings, GEAR, AVATAR, paintAvatar, openFeedback } from "./settings.js";
+import { renderSettings, AVATAR, paintAvatar, openFeedback } from "./settings.js";
 import { registerWorker, onOpenRecs } from "./push.js";
 import { recsPanel, recBadge, setUnread, refreshUnread, startRecPolling } from "./recs.js";
 import { friendsSnapshot, friendsFailed, onFriends, refreshFriends } from "./friends.js";
@@ -267,9 +267,7 @@ function profileMenu(user, admin, avatar, version) {
   headerAvatar.paint();
   const friends = friendsPanel();
   const recs = recsPanel({ onNavigate: () => close() });
-  const settingsItem = h("button", { class: "ghost settings-item", type: "button", role: "menuitem", onclick: () => { close(); location.hash = "#/settings"; } });
-  settingsItem.innerHTML = GEAR;
-  settingsItem.append(t("settings.title"));
+  const settingsItem = h("button", { class: "ghost", type: "button", role: "menuitem", onclick: () => { close(); location.hash = "#/settings"; } }, t("settings.title"));
   const menu = h("div", { class: "profile-menu", role: "menu", hidden: true },
     h("div", { class: "profile-name" }, user, admin ? h("span", { class: "tag" }, "admin") : null),
     recs.el, friends.el, settingsItem,
