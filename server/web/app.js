@@ -157,7 +157,9 @@ function friendRow(f) {
   return h("li", { class: `friend${f.online ? " online" : ""}${f.state === "playing" ? " playing" : ""}` },
     pic,
     h("span", { class: "friend-text" },
-      h("span", { class: "friend-name" }, h("span", { class: "dot", "aria-hidden": "true" }), f.user),
+      h("span", { class: "friend-name", title: f.name ? `${f.name} (@${f.user})` : f.user }, h("span", { class: "dot", "aria-hidden": "true" }),
+        f.name ? h("span", { class: "friend-real" }, f.name) : f.user,
+        f.name ? h("span", { class: "friend-handle muted" }, `@${f.user}`) : null),
       h("span", { class: "friend-what", title: what }, what)));
 }
 
@@ -300,6 +302,7 @@ function showApp(user, admin, avatar, me = {}) {
   setNewAlbums(me.newSince, me.ownAlbums, me.openedAlbums, me.renewedAlbums);
   setVinylAlbums(me.vinylAlbums);
   setUnread(me.recsUnread);
+  let myName = me.name || "";
   startRecPolling();
   const TABS = admin === true ? [...BASE_TABS, ["admin", t("tab.admin")]] : BASE_TABS;
   const opts = { onUnauthorized: showLogin, admin: admin === true, user };
@@ -346,6 +349,8 @@ function showApp(user, admin, avatar, me = {}) {
         onClose: closeSettings,
         user,
         avatar: headerAvatar.version,
+        name: myName,
+        onName: (n) => { myName = n; },
         onAvatar: (v) => { headerAvatar.version = v; headerAvatar.paint(); },
         onLogin: showLogin,
       });

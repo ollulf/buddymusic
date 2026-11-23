@@ -551,9 +551,10 @@ button.play-shuf[aria-pressed="true"] { color: var(--accent); background: var(--
 .friend-pic img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .friend:not(.online) .friend-pic img { opacity: .5; }
 .friend-text { display: grid; min-width: 0; }
-.friend-name { display: flex; gap: var(--sp-2); align-items: center; color: var(--fg); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.friend-name { display: flex; flex-wrap: wrap; gap: 0 var(--sp-2); align-items: center; color: var(--fg); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .friend-name .dot { flex: none; width: 6px; height: 6px; background: var(--ph); }
 .friend.online .friend-name .dot { background: var(--ok); }
+.friend-handle { font-size: var(--fs-xs); }
 .friend-what { font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friend.playing .friend-what { color: var(--orange); }
 .friends-empty { margin: 0; font-size: var(--fs-xs); }
@@ -588,6 +589,7 @@ body.settings-open { overflow: hidden; }
 .settings-pic img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .settings-pic svg { width: 64px; height: 64px; }
 .settings-user { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.settings-name { font: inherit; font-size: var(--fs-sm); color: var(--fg); background: var(--bg); border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 var(--shade); border-radius: 0; padding: var(--sp-1) var(--sp-2); width: 100%; max-width: 280px; box-sizing: border-box; text-align: center; }
 .linkish { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: var(--fs-sm); }
 .settings-list { list-style: none; max-width: 720px; margin: 0 auto; padding: 0; }
 .settings-rail { display: none; position: fixed; bottom: 16px; z-index: 1; width: var(--rail-w); flex-direction: column; gap: 4px; user-select: none; -webkit-user-select: none; touch-action: none; }

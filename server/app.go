@@ -41,6 +41,7 @@ func (a *App) Routes() http.Handler {
 	mux.HandleFunc("POST /api/login", a.handleLogin)
 	mux.HandleFunc("POST /api/logout", a.handleLogout)
 	mux.Handle("GET /api/me", a.requireUser(a.handleMe))
+	mux.Handle("PUT /api/me/name", a.requireUser(a.handlePutName))
 	mux.Handle("GET /api/avatar", a.requireUser(a.handleGetAvatar))
 	mux.Handle("PUT /api/avatar", a.requireUser(a.handlePutAvatar))
 	mux.Handle("DELETE /api/avatar", a.requireUser(a.handleDeleteAvatar))

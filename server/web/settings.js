@@ -91,7 +91,49 @@ export function paintAvatar(el, version) {
   el.classList.toggle("has-pic", !!version);
 }
 
-function profileHeader({ user, avatar, onAvatar, onLogin }) {
+export async function saveName(name) {
+  const res = await fetch("/api/me/name", { method: "PUT", body: JSON.stringify({ name }), headers: { "Content-Type": "application/json" } });
+  if (res.status === 401) throw Object.assign(new Error("login"), { login: true });
+  if (!res.ok) throw new Error(t("profile.nameFailed"));
+  return (await res.json()).name;
+}
+
+function nameField({ name, onName, onLogin, status }) {
+  let saved = name || "";
+  const input = h("input", { type: "text", class: "settings-name", value: saved, maxlength: "40", autocomplete: "name",
+    placeholder: t("profile.namePlaceholder"), "aria-label": t("profile.name"), title: t("profile.name") });
+  const commit = async () => {
+    const next = input.value.trim().replace(/\s+/g, " ");
+    if (next === saved) {
+      input.value = saved;
+      return;
+    }
+    status.textContent = t("common.saving");
+    try {
+      saved = await saveName(next);
+      input.value = saved;
+      status.textContent = "";
+      onName?.(saved);
+    } catch (e) {
+      if (e.login) return onLogin();
+      status.textContent = e.message;
+    }
+  };
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      input.blur();
+    } else if (e.key === "Escape") {
+      e.stopPropagation();
+      input.value = saved;
+      input.blur();
+    }
+  });
+  return input;
+}
+
+function profileHeader({ user, name, onName, avatar, onAvatar, onLogin }) {
   let version = avatar || 0;
   const pic = h("button", { class: "settings-pic", type: "button", "aria-label": t("avatar.changeLabel"), title: t("avatar.change") });
   const picker = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", hidden: true });
@@ -124,7 +166,7 @@ function profileHeader({ user, avatar, onAvatar, onLogin }) {
   });
   reset.addEventListener("click", () => run(resetAvatar));
   paint();
-  return h("div", { class: "settings-profile" }, pic, picker, h("div", { class: "settings-user" }, user), reset, status);
+  return h("div", { class: "settings-profile" }, pic, picker, h("div", { class: "settings-user" }, user), nameField({ name, onName, onLogin, status }), reset, status);
 }
 
 const BASES = { classic: ["#1a1c2c", "#29366f"], violet: ["#221a2e", "#4a2a74"], slate: ["#171b22", "#262c37"], graphite: ["#1c1b19", "#2b2926"], dusk: ["#1b1824", "#2a2538"], moss: ["#151c16", "#223024"], night: ["#0e0f12", "#1a1c21"] };
