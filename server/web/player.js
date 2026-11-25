@@ -1121,6 +1121,11 @@ export function renderBar(opts = {}) {
 
   bar.append(renderViz(audio, bar));
 
+  const pbParam = new URLSearchParams(location.search).get("pb");
+  if (/^(a|b|c|off)$/.test(pbParam || "")) store.set("bm.pbConcept", pbParam);
+  const pbConcept = store.get("bm.pbConcept") || "a";
+  if (pbConcept !== "off") bar.dataset.pb = pbConcept;
+
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let full = false;
@@ -1251,6 +1256,7 @@ export function renderBar(opts = {}) {
 
   const setTucked = (on) => {
     if (full && on) return;
+    if (on && bar.dataset.pb) return;
     if (bar.classList.contains("tucked") === on) return;
     bar.classList.toggle("tucked", on);
     paint();
