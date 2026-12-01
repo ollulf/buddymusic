@@ -1164,14 +1164,25 @@ export function renderBar(opts = {}) {
       if (expandB.offsetParent) expandB.focus({ preventScroll: true });
     }
   };
+  const goTo = (href) => {
+    if (history.state && history.state.bmFull) { pendingNav = href; history.back(); }
+    else { setFull(false, true); location.hash = href; }
+  };
   const navFromFull = (e) => {
     if (!full) return;
     const href = e.currentTarget.getAttribute("href");
     if (!href) return;
     e.preventDefault();
-    if (history.state && history.state.bmFull) { pendingNav = href; history.back(); }
-    else { setFull(false, true); location.hash = href; }
+    goTo(href);
   };
+  sub.addEventListener("click", (e) => {
+    const el = e.target.closest(".pb-sub-artist");
+    if (!el || !el.dataset.href) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (full) goTo(el.dataset.href);
+    else location.hash = el.dataset.href;
+  });
   artistB.addEventListener("click", navFromFull);
   info.addEventListener("click", navFromFull);
   window.addEventListener("popstate", () => {
@@ -1284,7 +1295,15 @@ export function renderBar(opts = {}) {
     if (!song) { if (full) setFull(false); return; }
     const name = song.title || t("player.unknownTitle");
     setMarquee(title, titleText, name);
-    sub.textContent = [song.artist, song.album].filter(Boolean).join(" · ");
+    const subKey = [song.artist, song.artistId, song.album].join("|");
+    if (sub.dataset.key !== subKey) {
+      sub.dataset.key = subKey;
+      sub.replaceChildren(
+        song.artist && song.artistId
+          ? h("span", { class: "pb-sub-artist", "data-href": `#/library/artist/${encodeURIComponent(song.artistId)}`, title: t("player.goArtist", { name: song.artist }) }, song.artist)
+          : song.artist || "",
+        song.album ? `${song.artist ? " · " : ""}${song.album}` : "");
+    }
     const what = bar.classList.contains("tucked") ? t("player.showDisc") : isPlaying() ? t("player.pause") : t("player.play");
     disc.setAttribute("aria-label", `${what}: ${name}${song.artist ? `, ${song.artist}` : ""}`);
     if (heartB.dataset.id !== song.id) retarget(heartB, song);
