@@ -319,6 +319,7 @@ export function playList(songs, start = 0) {
   state.index = start;
   rebuildOrder();
   load(start);
+  window.dispatchEvent(new CustomEvent("bm:pbshow"));
 }
 
 function enqueue(songs, atEnd) {
@@ -329,6 +330,7 @@ function enqueue(songs, atEnd) {
     state.index = 0;
     rebuildOrder();
     load(0);
+    window.dispatchEvent(new CustomEvent("bm:pbshow"));
     return queued(songs);
   }
   let at = state.index + 1;
@@ -375,7 +377,7 @@ export function clearManual() {
   removeWhere((s, i) => i > state.index && tags.has(s));
 }
 
-export function jump(i) { if (state.queue[i]) load(i); }
+export function jump(i) { if (state.queue[i]) { load(i); window.dispatchEvent(new CustomEvent("bm:pbshow")); } }
 export function move(from, to) {
   const n = state.queue.length;
   if (from === to || from < 0 || to < 0 || from >= n || to >= n) return;
@@ -1125,6 +1127,17 @@ export function renderBar(opts = {}) {
   if (/^(a|b|c|off)$/.test(pbParam || "")) store.set("bm.pbConcept", pbParam);
   const pbConcept = store.get("bm.pbConcept") || "a";
   if (pbConcept !== "off") bar.dataset.pb = pbConcept;
+  const restoreText = h("span", { class: "pb-restore-t" });
+  const setMin = (on) => {
+    if (on && !bar.dataset.pb) return;
+    bar.classList.toggle("min", on);
+    store.set("bm.pbMin", on ? "1" : "0");
+  };
+  const minB = h("button", { type: "button", class: "pb-min", "aria-label": t("player.minimize"), title: t("player.minimize"), onclick: () => setMin(true) });
+  const restoreB = h("button", { type: "button", class: "pb-restore", "aria-label": t("player.restore"), title: t("player.restore"), onclick: () => setMin(false) }, restoreText);
+  bar.append(minB, restoreB);
+  setMin(store.get("bm.pbMin") === "1");
+  window.addEventListener("bm:pbshow", () => setMin(false));
 
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -1256,12 +1269,11 @@ export function renderBar(opts = {}) {
 
   const setTucked = (on) => {
     if (full && on) return;
-    if (on && bar.dataset.pb) return;
     if (bar.classList.contains("tucked") === on) return;
     bar.classList.toggle("tucked", on);
     paint();
   };
-  disc.addEventListener("click", () => { if (bar.classList.contains("tucked")) setTucked(false); else toggle(); });
+  disc.addEventListener("click", () => { if (narrow.matches && bar.classList.contains("min")) setMin(false); else if (bar.classList.contains("tucked")) setTucked(false); else toggle(); });
   let lastY = window.scrollY;
   let holdUntil = 0;
   window.addEventListener("bm:tuck", () => {
@@ -1290,6 +1302,7 @@ export function renderBar(opts = {}) {
     if (!song) { if (full) setFull(false); return; }
     const name = song.title || t("player.unknownTitle");
     setMarquee(title, titleText, name);
+    restoreText.textContent = name;
     sub.textContent = [song.artist, song.album].filter(Boolean).join(" · ");
     const what = bar.classList.contains("tucked") ? t("player.showDisc") : isPlaying() ? t("player.pause") : t("player.play");
     disc.setAttribute("aria-label", `${what}: ${name}${song.artist ? `, ${song.artist}` : ""}`);
