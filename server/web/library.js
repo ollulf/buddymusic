@@ -271,7 +271,8 @@ let prefetched = null;
 const genreSel = new Set();
 let genresPromise = null;
 const genreQuery = () => [...genreSel].map((g) => `&genre=${encodeURIComponent(g)}`).join("");
-const albumsPath = (kind) => `/api/music/albums?type=${kind}&size=60${genreQuery()}`;
+const PAGE = 60;
+const albumsPath = (kind, offset = 0) => `/api/music/albums?type=${kind}&size=${PAGE}${offset ? `&offset=${offset}` : ""}${genreQuery()}`;
 
 function loadGenres() {
   if (!genresPromise) {
@@ -407,8 +408,30 @@ async function renderLists(container, kind, opts) {
     }
     const data = await albumsFor(kind);
     const albums = liveAlbums(data.album);
-    body.replaceWith(albums.length ? h("div", { class: "grid" }, albums.map(albumCard))
-      : genreSel.size ? genreEmpty("genre.noAlbums") : h("div", { class: "card muted" }, t("library.noAlbums")));
+    if (!albums.length) {
+      body.replaceWith(genreSel.size ? genreEmpty("genre.noAlbums") : h("div", { class: "card muted" }, t("library.noAlbums")));
+      return;
+    }
+    const grid = h("div", { class: "grid" }, albums.map(albumCard));
+    let offset = (data.album || []).length;
+    const more = h("button", { class: "ghost", type: "button" }, t("library.moreAlbums"));
+    more.addEventListener("click", async () => {
+      more.disabled = true;
+      more.textContent = t("common.loading");
+      try {
+        const next = await api(albumsPath(kind, offset));
+        const list = next.album || [];
+        offset += list.length;
+        grid.append(...liveAlbums(list).map(albumCard));
+        if (list.length < PAGE) { more.remove(); return; }
+      } catch (e) {
+        more.replaceWith(failBox(e, opts));
+        return;
+      }
+      more.disabled = false;
+      more.textContent = t("library.moreAlbums");
+    });
+    body.replaceWith(h("div", {}, grid, offset >= PAGE ? h("div", { class: "more-wrap" }, more) : null));
   } catch (e) {
     body.replaceWith(failBox(e, opts));
   }

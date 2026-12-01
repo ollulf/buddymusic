@@ -110,6 +110,7 @@ func (a *App) handleAlbums(w http.ResponseWriter, r *http.Request, user string) 
 		return
 	}
 	limit, _ := strconv.Atoi(q.Get("size"))
+	skip, _ := strconv.Atoi(q.Get("offset"))
 	q.Set("size", "500")
 	q.Set("offset", "0")
 	creds, err := a.sessionCreds(r)
@@ -136,7 +137,11 @@ func (a *App) handleAlbums(w http.ResponseWriter, r *http.Request, user string) 
 		}
 		for _, g := range albumGenres(al) {
 			if want[g] {
-				out = append(out, al)
+				if skip > 0 {
+					skip--
+				} else {
+					out = append(out, al)
+				}
 				break
 			}
 		}

@@ -1060,3 +1060,5 @@ dialog.sheet.case-reel { --cw: 96px; width: min(640px, calc(100vw - 32px)); max-
   footer.player.pb .pb-restore { position: fixed; right: 70px; bottom: calc(var(--sb) + 66px); width: 30px; height: 28px; z-index: calc(var(--z-player) + 1); }
   footer.player.pb .pb-restore::before { width: 16px; height: 16px; -webkit-mask-size: 16px 16px; mask-size: 16px 16px; }
 }
+
+.more-wrap { display: flex; justify-content: center; margin: 20px 0; }
