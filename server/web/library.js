@@ -199,6 +199,16 @@ function albumArtistLinks(al, songs) {
   return h("div", { class: "album-artists" }, ...links, ...tail);
 }
 
+const artistHref = (id) => `#/library/artist/${encodeURIComponent(id)}`;
+
+function songSub(s) {
+  const album = s.album ? [s.artist ? " · " : "", s.album].join("") : "";
+  const artist = s.artist && s.artistId
+    ? h("span", { class: "s-artist", role: "link", title: t("player.goArtist", { name: s.artist }), onclick: (e) => { e.stopPropagation(); location.hash = artistHref(s.artistId); } }, s.artist)
+    : s.artist || "";
+  return h("span", { class: "s-sub" }, artist, album);
+}
+
 export function songRow(songs, i, opts = {}) {
   const s = songs[i];
   const fav = () => isStarred(s, "song");
@@ -229,7 +239,7 @@ export function songRow(songs, i, opts = {}) {
       h("span", { class: "s-no" }, opts.showCover ? cover(s.coverArt, 64, "art tiny") : String(s.track || i + 1)),
       h("span", { class: "s-meta" },
         h("span", { class: "s-title" }, s.title || t("player.unknownTitle")),
-        opts.showArtist ? h("span", { class: "s-sub" }, [s.artist, s.album].filter(Boolean).join(" · "))
+        opts.showArtist ? songSub(s)
           : opts.album && guestLine(s, opts.album) ? h("span", { class: "s-sub" }, guestLine(s, opts.album)) : null),
       h("span", { class: "s-dur" }, fmtTime(s.duration))),
     menu);
@@ -261,7 +271,8 @@ let prefetched = null;
 const genreSel = new Set();
 let genresPromise = null;
 const genreQuery = () => [...genreSel].map((g) => `&genre=${encodeURIComponent(g)}`).join("");
-const albumsPath = (kind) => `/api/music/albums?type=${kind}&size=60${genreQuery()}`;
+const PAGE = 60;
+const albumsPath = (kind, offset = 0) => `/api/music/albums?type=${kind}&size=${PAGE}${offset ? `&offset=${offset}` : ""}${genreQuery()}`;
 
 function loadGenres() {
   if (!genresPromise) {
@@ -397,8 +408,30 @@ async function renderLists(container, kind, opts) {
     }
     const data = await albumsFor(kind);
     const albums = liveAlbums(data.album);
-    body.replaceWith(albums.length ? h("div", { class: "grid" }, albums.map(albumCard))
-      : genreSel.size ? genreEmpty("genre.noAlbums") : h("div", { class: "card muted" }, t("library.noAlbums")));
+    if (!albums.length) {
+      body.replaceWith(genreSel.size ? genreEmpty("genre.noAlbums") : h("div", { class: "card muted" }, t("library.noAlbums")));
+      return;
+    }
+    const grid = h("div", { class: "grid" }, albums.map(albumCard));
+    let offset = (data.album || []).length;
+    const more = h("button", { class: "ghost", type: "button" }, t("library.moreAlbums"));
+    more.addEventListener("click", async () => {
+      more.disabled = true;
+      more.textContent = t("common.loading");
+      try {
+        const next = await api(albumsPath(kind, offset));
+        const list = next.album || [];
+        offset += list.length;
+        grid.append(...liveAlbums(list).map(albumCard));
+        if (list.length < PAGE) { more.remove(); return; }
+      } catch (e) {
+        more.replaceWith(failBox(e, opts));
+        return;
+      }
+      more.disabled = false;
+      more.textContent = t("library.moreAlbums");
+    });
+    body.replaceWith(h("div", {}, grid, offset >= PAGE ? h("div", { class: "more-wrap" }, more) : null));
   } catch (e) {
     body.replaceWith(failBox(e, opts));
   }
@@ -515,13 +548,62 @@ async function renderArtist(container, id, opts) {
   try {
     const ar = await api(`/api/music/artist/${encodeURIComponent(id)}`);
     setPageTitle(ar.name || t("library.unknownArtist"), container);
+    const own = liveAlbums(ar.album);
     const appears = liveAlbums(ar.appearsOn);
+    const songsBox = h("section", { class: "artist-songs" }, h("div", { class: "muted" }, t("common.loading")));
     container.replaceChildren(
       h("a", { class: "back", href: "#/library/artists" }, t("library.backArtists")),
-      h("div", { class: "grid" }, liveAlbums(ar.album).map(albumCard)),
-      ...(appears.length ? [h("h2", { class: "appears-on" }, t("library.appearsOn")), h("div", { class: "grid" }, appears.map(albumCard))] : []));
+      h("div", { class: "grid" }, own.map(albumCard)),
+      ...(appears.length ? [h("h2", { class: "appears-on" }, t("library.appearsOn")), h("div", { class: "grid" }, appears.map(albumCard))] : []),
+      songsBox);
+    fillArtistSongs(songsBox, id, own, appears, opts);
   } catch (e) {
     container.replaceChildren(h("a", { class: "back", href: "#/library/artists" }, t("library.backArtists")), failBox(e, opts));
+  }
+}
+
+async function artistSongs(id, own, appears) {
+  const ownIds = new Set(own.map((al) => al.id));
+  const albums = await Promise.all([...own, ...appears].map((al) => api(`/api/music/album/${encodeURIComponent(al.id)}`).catch((e) => {
+    if (e instanceof Unauthorized) throw e;
+    return null;
+  })));
+  const byArtist = (s) => s.artistId === id || (Array.isArray(s.artists) && s.artists.some((a) => a?.id === id));
+  const seen = new Set();
+  const out = [];
+  for (const al of albums) {
+    if (!al) continue;
+    const list = (al.song || []).filter((s) => !deletedSongs.has(s.id) && (ownIds.has(al.id) || byArtist(s)))
+      .sort((a, b) => (a.discNumber || 0) - (b.discNumber || 0) || (a.track || 0) - (b.track || 0));
+    for (const s of list) {
+      if (seen.has(s.id)) continue;
+      seen.add(s.id);
+      out.push({ ...s, coverArt: s.coverArt || al.coverArt });
+    }
+  }
+  return out;
+}
+
+async function fillArtistSongs(box, id, own, appears, opts) {
+  try {
+    const songs = await artistSongs(id, own, appears);
+    if (!box.isConnected) return;
+    if (!songs.length) { box.replaceChildren(); return; }
+    const play = h("button", { class: "primary", type: "button", onclick: () => {
+      if (player.settings().shuffle) player.toggleShuffle();
+      player.playList(songs, 0);
+    } }, t("artist.playAll"));
+    const shuf = h("button", { type: "button", onclick: () => {
+      player.playList(songs, Math.floor(Math.random() * songs.length));
+      if (!player.settings().shuffle) player.toggleShuffle();
+    } }, t("player.shuffle"));
+    box.replaceChildren(
+      h("div", { class: "artist-songs-head" },
+        h("h2", {}, t("artist.allSongs"), " ", h("span", { class: "muted" }, t("common.songCount", { n: songs.length }))),
+        h("div", { class: "actions" }, play, shuf)),
+      h("ol", { class: "songs card" }, songs.map((_, i) => songRow(songs, i, { showArtist: true, showCover: true, onUnauthorized: opts.onUnauthorized }))));
+  } catch (e) {
+    if (box.isConnected) box.replaceChildren(failBox(e, opts));
   }
 }
 

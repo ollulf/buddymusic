@@ -155,6 +155,9 @@ const PREFETCH_AHEAD = 2;
 const startT = { at: 0, gen: 0, live: false };
 let autoAdvance = false;
 const adv = { gen: 0, stuck: false, retried: false, logged: false, fails: 0 };
+const INTERRUPT_MAX = 30 * 60 * 1000;
+const intr = { own: 0, on: false, at: 0, gen: 0, song: null, timer: 0, tries: 0 };
+function ownPause() { intr.own = Date.now(); intr.on = false; clearTimeout(intr.timer); }
 
 function bufferedEnd() {
   const b = audio.buffered;
@@ -319,6 +322,7 @@ export function playList(songs, start = 0) {
   state.index = start;
   rebuildOrder();
   load(start);
+  window.dispatchEvent(new CustomEvent("bm:pbshow"));
 }
 
 function enqueue(songs, atEnd) {
@@ -329,6 +333,7 @@ function enqueue(songs, atEnd) {
     state.index = 0;
     rebuildOrder();
     load(0);
+    window.dispatchEvent(new CustomEvent("bm:pbshow"));
     return queued(songs);
   }
   let at = state.index + 1;
@@ -375,7 +380,7 @@ export function clearManual() {
   removeWhere((s, i) => i > state.index && tags.has(s));
 }
 
-export function jump(i) { if (state.queue[i]) load(i); }
+export function jump(i) { if (state.queue[i]) { load(i); window.dispatchEvent(new CustomEvent("bm:pbshow")); } }
 export function move(from, to) {
   const n = state.queue.length;
   if (from === to || from < 0 || to < 0 || from >= n || to >= n) return;
@@ -388,8 +393,8 @@ export function move(from, to) {
   rebuildOrder();
   emit();
 }
-export function toggle() { if (!current()) return; if (audio.paused) audio.play().catch(() => {}); else { startT.live = false; audio.pause(); } }
-export function next() { const i = step(1); if (i >= 0) load(i); else { audio.pause(); emit(); } }
+export function toggle() { if (!current()) return; if (audio.paused) audio.play().catch(() => {}); else { startT.live = false; ownPause(); audio.pause(); } }
+export function next() { const i = step(1); if (i >= 0) load(i); else { ownPause(); audio.pause(); emit(); } }
 export function prev() {
   if (position() > 3) { seek(0); return; }
   const i = step(-1);
@@ -444,6 +449,7 @@ export function stopAll() {
   Object.assign(startT, { gen: 0, live: false });
   meter.playing = null;
   stall.at = 0;
+  ownPause();
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
@@ -535,7 +541,7 @@ function updateSession() {
 
 const sessionActions = {
   play: () => audio.play().catch(() => {}),
-  pause: () => { startT.live = false; audio.pause(); },
+  pause: () => { startT.live = false; ownPause(); audio.pause(); },
   stop: null,
   previoustrack: () => prev(),
   nexttrack: () => next(),
@@ -599,7 +605,7 @@ function streamOver(failed, why = "") {
     return;
   }
   if (!failed && state.repeat === "one") { logEvent("repeat-one", `at ${at.toFixed(2)} known ${known.toFixed(1)}`); seek(0); audio.play().catch(() => {}); return; }
-  if (failed && ++adv.fails > 3) { adv.fails = 0; audio.pause(); emit(); return; }
+  if (failed && ++adv.fails > 3) { adv.fails = 0; ownPause(); audio.pause(); emit(); return; }
   autoAdvance = true;
   try { next(); } finally { autoAdvance = false; }
 }
@@ -805,6 +811,7 @@ function shutdown(e) {
   startT.live = false;
   adv.stuck = false;
   stall.at = 0;
+  ownPause();
   audio.pause();
   preloader.pause();
   if (!e.persisted) {
@@ -817,6 +824,46 @@ function shutdown(e) {
   }
 }
 window.addEventListener("pagehide", shutdown);
+
+audio.addEventListener("pause", () => {
+  clearTimeout(intr.timer);
+  if (life.closing || audio.ended || !current() || !audio.getAttribute("src") || Date.now() - intr.own < 1500 || Date.now() - route.at < 2500) { intr.on = false; return; }
+  Object.assign(intr, { on: true, at: Date.now(), gen: play.gen, song: current(), tries: 0 });
+  logEvent("interrupted", `at ${position().toFixed(2)}`);
+});
+audio.addEventListener("playing", () => { intr.on = false; clearTimeout(intr.timer); });
+const route = { at: 0 };
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", () => {
+  route.at = Date.now();
+  if (intr.on && Math.abs(route.at - intr.at) < 2500) { intr.on = false; clearTimeout(intr.timer); }
+});
+for (const ev of ["emptied", "ended"]) audio.addEventListener(ev, () => { if (play.gen !== intr.gen) intr.on = false; });
+function resumeAfterInterruption(why) {
+  clearTimeout(intr.timer);
+  if (intr.on && Date.now() - intr.at > INTERRUPT_MAX) intr.on = false;
+  if (!intr.on || life.closing || !audio.paused || play.gen !== intr.gen || current() !== intr.song) return;
+  const gen = play.gen;
+  audio.play().then(() => {
+    if (play.gen === gen) logEvent("resumed", `${why} try ${intr.tries}`);
+  }).catch(() => {
+    if (!intr.on || play.gen !== gen || intr.tries >= 6) return;
+    intr.tries += 1;
+    intr.timer = setTimeout(() => resumeAfterInterruption(why), 700 * intr.tries);
+  });
+}
+const resumeSoon = (why) => () => { if (document.visibilityState === "visible") setTimeout(() => resumeAfterInterruption(why), 300); };
+document.addEventListener("visibilitychange", resumeSoon("visible"));
+window.addEventListener("focus", resumeSoon("focus"));
+window.addEventListener("pageshow", resumeSoon("pageshow"));
+if (navigator.audioSession && "onstatechange" in navigator.audioSession) {
+  const sess = { last: navigator.audioSession.state };
+  navigator.audioSession.addEventListener("statechange", () => {
+    const st = navigator.audioSession.state;
+    const was = sess.last;
+    sess.last = st;
+    if (was === "interrupted" && st !== "interrupted") setTimeout(() => resumeAfterInterruption("session"), 300);
+  });
+}
 
 function markPlay(playing) {
   const song = current();
@@ -915,7 +962,7 @@ window.addEventListener("pageshow", (e) => {
   bindSession();
   syncSession();
 });
-audio.addEventListener("play", () => { if (life.closing) audio.pause(); });
+audio.addEventListener("play", () => { if (life.closing) { ownPause(); audio.pause(); } });
 audio.addEventListener("timeupdate", () => {
   const song = current();
   if (!song) return;
@@ -1121,6 +1168,16 @@ export function renderBar(opts = {}) {
 
   bar.append(renderViz(audio, bar));
 
+  const setMin = (on) => {
+    bar.classList.toggle("min", on);
+    store.set("bm.pbMin", on ? "1" : "0");
+  };
+  const minB = h("button", { type: "button", class: "pb-min", "aria-label": t("player.minimize"), title: t("player.minimize"), onclick: () => setMin(true) });
+  const restoreB = h("button", { type: "button", class: "pb-restore", "aria-label": t("player.restore"), title: t("player.restore"), onclick: () => setMin(false) });
+  bar.append(minB, restoreB);
+  setMin(store.get("bm.pbMin") === "1");
+  window.addEventListener("bm:pbshow", () => setMin(false));
+
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let full = false;
@@ -1164,14 +1221,25 @@ export function renderBar(opts = {}) {
       if (expandB.offsetParent) expandB.focus({ preventScroll: true });
     }
   };
+  const goTo = (href) => {
+    if (history.state && history.state.bmFull) { pendingNav = href; history.back(); }
+    else { setFull(false, true); location.hash = href; }
+  };
   const navFromFull = (e) => {
     if (!full) return;
     const href = e.currentTarget.getAttribute("href");
     if (!href) return;
     e.preventDefault();
-    if (history.state && history.state.bmFull) { pendingNav = href; history.back(); }
-    else { setFull(false, true); location.hash = href; }
+    goTo(href);
   };
+  sub.addEventListener("click", (e) => {
+    const el = e.target.closest(".pb-sub-artist");
+    if (!el || !el.dataset.href) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (full) goTo(el.dataset.href);
+    else location.hash = el.dataset.href;
+  });
   artistB.addEventListener("click", navFromFull);
   info.addEventListener("click", navFromFull);
   window.addEventListener("popstate", () => {
@@ -1255,7 +1323,7 @@ export function renderBar(opts = {}) {
     bar.classList.toggle("tucked", on);
     paint();
   };
-  disc.addEventListener("click", () => { if (bar.classList.contains("tucked")) setTucked(false); else toggle(); });
+  disc.addEventListener("click", () => { if (narrow.matches && bar.classList.contains("min")) setMin(false); else if (bar.classList.contains("tucked")) setTucked(false); else toggle(); });
   let lastY = window.scrollY;
   let holdUntil = 0;
   window.addEventListener("bm:tuck", () => {
@@ -1284,7 +1352,15 @@ export function renderBar(opts = {}) {
     if (!song) { if (full) setFull(false); return; }
     const name = song.title || t("player.unknownTitle");
     setMarquee(title, titleText, name);
-    sub.textContent = [song.artist, song.album].filter(Boolean).join(" · ");
+    const subKey = [song.artist, song.artistId, song.album].join("|");
+    if (sub.dataset.key !== subKey) {
+      sub.dataset.key = subKey;
+      sub.replaceChildren(
+        song.artist && song.artistId
+          ? h("span", { class: "pb-sub-artist", "data-href": `#/library/artist/${encodeURIComponent(song.artistId)}`, title: t("player.goArtist", { name: song.artist }) }, song.artist)
+          : song.artist || "",
+        song.album ? `${song.artist ? " · " : ""}${song.album}` : "");
+    }
     const what = bar.classList.contains("tucked") ? t("player.showDisc") : isPlaying() ? t("player.pause") : t("player.play");
     disc.setAttribute("aria-label", `${what}: ${name}${song.artist ? `, ${song.artist}` : ""}`);
     if (heartB.dataset.id !== song.id) retarget(heartB, song);

@@ -179,7 +179,7 @@ func (a *App) handleMe(w http.ResponseWriter, r *http.Request, user string) {
 
 func (a *App) meInfo(user string, admin any) map[string]any {
 	v, _ := a.store.AvatarVersion(user)
-	return map[string]any{"user": user, "admin": admin, "avatar": v,
+	return map[string]any{"user": user, "name": a.store.RealName(user), "admin": admin, "avatar": v,
 		"newSince": a.store.NewAlbumsFrom(user, time.Now()), "ownAlbums": a.store.OwnAlbums(user),
 		"openedAlbums": a.store.OpenedAlbums(user), "renewedAlbums": a.store.RenewedAlbums(), "vinylAlbums": a.store.VinylAlbums(), "recsUnread": a.store.UnreadRecs(user), "version": version}
 }

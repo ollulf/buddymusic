@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.0.0112",
+    "date": "2026-12-01",
+    "en": [
+      "Phones: hide the whole bottom player with the arrow; the spinning CD stays as a small bubble and the player comes back when you start a song",
+      "Music continues by itself after phone calls, Siri or other audio",
+      "Tap an artist's name to open their page with all their songs, plus Play all and Shuffle",
+      "\"More albums\" button at the bottom of album lists",
+      "Friends list shows friends' real names next to their username",
+      "Album screen panel now also on desktop",
+      "Cleaner Settings menu and friends panel"
+    ],
+    "de": [
+      "Handy: Den ganzen Player unten mit dem Pfeil ausblenden; die drehende CD bleibt als kleine Blase, und der Player kommt zurück, wenn du einen Song startest",
+      "Musik läuft nach Anrufen, Siri oder anderem Audio von selbst weiter",
+      "Tippe auf den Namen eines Interpreten, um seine Seite mit allen Songs zu öffnen, mit Alle abspielen und Zufall",
+      "Knopf „Weitere Alben“ am Ende der Albumlisten",
+      "Freundesliste zeigt die echten Namen neben dem Benutzernamen",
+      "Album-Bildschirm jetzt auch am Desktop",
+      "Aufgeräumtes Einstellungsmenü und Freundesbereich"
+    ]
+  },
+  {
     "version": "1.0.2311",
     "date": "2026-11-23",
     "en": [
