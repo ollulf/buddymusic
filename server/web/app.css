@@ -1036,3 +1036,5 @@ dialog.sheet.case-reel { --cw: 96px; width: min(640px, calc(100vw - 32px)); max-
   .reel-acts button { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .reel-slot, .reel-marker { transition: none; } .reel-slot.won { transform: none; } .reel-slot.step-l, .reel-slot.step-r { transform: none; } .reel-reveal { animation: none; } }
+
+.more-wrap { display: flex; justify-content: center; margin: 20px 0; }
