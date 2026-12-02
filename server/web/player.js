@@ -991,7 +991,7 @@ const mobileVolume = (() => {
   try { return matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches; } catch { return false; }
 })();
 const vol = (() => {
-  let v = 80, m = false;
+  let v = 25, m = false;
   if (mobileVolume) return { v: 100, m: false };
   try { const n = parseInt(localStorage.getItem("bm.volume"), 10); if (n >= 0 && n <= 100) v = n; m = localStorage.getItem("bm.muted") === "1"; } catch {}
   return { v, m };
@@ -1048,7 +1048,7 @@ function volumeControl() {
     range.style.setProperty("--p", String(+range.value / 100));
   };
   const toggleMute = () => {
-    if (vol.m || vol.v > 0 || !volumeSettable) vol.m = !vol.m; else { vol.v = 50; vol.m = false; }
+    if (vol.m || vol.v > 0 || !volumeSettable) vol.m = !vol.m; else { vol.v = 25; vol.m = false; }
     applyVolume(); paint();
   };
   const open = (on) => {
