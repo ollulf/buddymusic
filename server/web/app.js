@@ -13,6 +13,7 @@ import { t, relTime, lang } from "./i18n.js";
 import { renderSettings, AVATAR, paintAvatar, openFeedback } from "./settings.js";
 import { registerWorker, onOpenRecs } from "./push.js";
 import { recsPanel, recBadge, setUnread, refreshUnread, startRecPolling } from "./recs.js";
+import { swipeToClose } from "./swipe.js";
 import { friendsSnapshot, friendsFailed, onFriends, refreshFriends } from "./friends.js";
 
 const root = document.getElementById("app");
@@ -137,6 +138,8 @@ let closeProfile = null;
 
 document.addEventListener("click", (e) => { if (closeProfile && !e.target.closest(".profile")) closeProfile(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && closeProfile) closeProfile(true); });
+swipeToClose("dialog.sheet[open]", "down", (dlg) => dlg.close());
+swipeToClose(".profile-menu:not([hidden])", "up", () => closeProfile?.());
 
 function friendRow(f) {
   const pic = h("span", { class: "friend-pic" });

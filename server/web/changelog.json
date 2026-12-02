@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.0.0212",
+    "date": "2026-12-02",
+    "en": [
+      "Phones: swipe popups down and the profile menu up to close them",
+      "New listeners start at a quieter volume (25%)"
+    ],
+    "de": [
+      "Handy: Fenster nach unten und das Profilmenü nach oben wischen, um sie zu schließen",
+      "Neue Hörer starten mit leiserer Lautstärke (25 %)"
+    ]
+  },
+  {
     "version": "1.0.0112",
     "date": "2026-12-01",
     "en": [
