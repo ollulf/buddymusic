@@ -169,6 +169,16 @@ function guestLine(s, al) {
   return s.artist || "";
 }
 
+const songListLook = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("sl");
+    if (q === "off") localStorage.removeItem("bm-sl");
+    else if (q === "a" || q === "b" || q === "c") localStorage.setItem("bm-sl", q);
+    const v = localStorage.getItem("bm-sl");
+    return v === "a" || v === "b" || v === "c" ? v : "";
+  } catch { return ""; }
+})();
+
 function albumGuests(al, songs) {
   const seen = new Set(artistNames(al.artists, al.artist).map((n) => n.toLowerCase()));
   const out = [];
@@ -539,7 +549,7 @@ async function renderAlbum(container, id, opts) {
           Array.isArray(al.uploadedBy) && al.uploadedBy.length
             ? h("div", { class: "uploaded-by" }, t("library.uploadedBy", { names: al.uploadedBy.join(", ") })) : null,
           albumActions(al, songs, opts, { editAlbum, deleteAlbum }))),
-      h("ol", { class: "songs card" }, songs.map((_, i) => songRow(songs, i, { album: al, onDelete: deleteTrack, onUnauthorized: opts.onUnauthorized }))));
+      h("ol", { class: `songs card${songListLook ? ` sl-${songListLook}` : ""}` }, songs.map((_, i) => songRow(songs, i, { album: al, onDelete: deleteTrack, onUnauthorized: opts.onUnauthorized }))));
   } catch (e) {
     container.replaceChildren(albumBackLink(), failBox(e, opts));
   }
