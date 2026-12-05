@@ -35,16 +35,6 @@ async function createPlaylist(name, songIds, opts) {
   }
 }
 
-function deleteButton(pl, opts, after) {
-  return h("button", { class: "icon more danger", title: t("playlists.delete"), "aria-label": t("playlists.deleteNamed", { name: pl.name }), onclick: async () => {
-    if (!confirm(t("playlists.confirmDelete", { name: pl.name }))) return;
-    try {
-      await apiJSON("DELETE", `/api/music/playlist/${encodeURIComponent(pl.id)}`);
-      after();
-    } catch (e) { report(e, opts, "delete"); }
-  } }, "✕");
-}
-
 function pile(pl) {
   const covers = (pl.covers || []).slice(0, 5);
   const n = pl.songCount || 0;
@@ -72,15 +62,7 @@ function playlistRow(pl, opts, reload) {
         h("span", { class: "s-title" }, pl.name || t("playlists.untitled"), own && pl.public ? h("span", { class: "badge" }, t("playlists.publicBadge")) : null),
         h("span", { class: pl.comment ? "pl-desc" : "pl-desc none" }, pl.comment || t("playlists.noComment")),
         h("span", { class: "pl-meta" }, meta),
-        by ? h("span", { class: "pl-by" }, by) : null)),
-    h("span", { class: "pl-actions" },
-      h("button", { class: "icon more", title: t("player.play"), "aria-label": t("playlists.playNamed", { name: pl.name }), onclick: async () => {
-        try {
-          const full = await api(`/api/music/playlist/${encodeURIComponent(pl.id)}`);
-          if (full.entry?.length) player.playList(full.entry, 0);
-        } catch (e) { report(e, opts, "load"); }
-      } }, "▶"),
-      own ? deleteButton(pl, opts, reload) : null));
+        by ? h("span", { class: "pl-by" }, by) : null));
 }
 
 async function renderOverview(container, opts) {
