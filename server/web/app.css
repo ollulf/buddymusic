@@ -442,7 +442,6 @@ button.add-artist { font-size: var(--fs-xs); padding: 2px var(--sp-2); }
 .pl-desc.none { font-style: italic; opacity: .6; }
 .pl-meta { font-size: var(--fs-xs); color: var(--accent); letter-spacing: .5px; }
 .pl-by { font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-actions { display: flex; flex-direction: column; gap: 2px; }
 @media (prefers-reduced-motion: reduce) { .pl-pile .art.jc.pl-case { transition: none; } .pl-main:hover .pl-pile, .pl-main:focus-visible .pl-pile { --step: 7px; } .pl-main:hover .pl-front, .pl-main:focus-visible .pl-front { transform: none; } }
 .pl-head { display: flex; flex-direction: column; gap: var(--sp-1); }
 .pl-head .actions { margin-top: var(--sp-2); flex-wrap: wrap; }
