@@ -1,16 +1,18 @@
 [
   {
-    "version": "1.0.0512",
+    "version": "1.0.0512.2",
     "date": "2026-12-05",
     "en": [
       "Friends' activity is shown in full instead of being cut off",
       "Artist names on the album screen are clearly clickable and open the artist page",
-      "Artist pages show just the albums"
+      "Artist pages show just the albums",
+      "If you uploaded a whole album, you can now edit it yourself"
     ],
     "de": [
       "Die Aktivität deiner Freunde wird vollständig angezeigt statt abgeschnitten",
       "Interpretennamen im Album-Bildschirm sind klar anklickbar und öffnen die Interpretenseite",
-      "Interpretenseiten zeigen nur noch die Alben"
+      "Interpretenseiten zeigen nur noch die Alben",
+      "Wenn du ein ganzes Album hochgeladen hast, kannst du es jetzt selbst bearbeiten"
     ]
   },
   {

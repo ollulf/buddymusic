@@ -154,10 +154,6 @@ func (a *App) handleAlbumEdit(w http.ResponseWriter, r *http.Request, user strin
 		return
 	}
 	admin, err := a.checkAdmin(r.Context(), creds)
-	if err == nil && !admin {
-		writeError(w, http.StatusForbidden, "admin-only")
-		return
-	}
 	var in albumEdit
 	if err == nil && !readJSON(w, r, &in) {
 		return
@@ -165,6 +161,10 @@ func (a *App) handleAlbumEdit(w http.ResponseWriter, r *http.Request, user strin
 	var songs []navSong
 	if err == nil {
 		songs, err = a.loadAlbum(r.Context(), creds, id)
+	}
+	if err == nil && !admin && !a.ownsAll(user, songs) {
+		writeError(w, http.StatusForbidden, "not-owner")
+		return
 	}
 	switch {
 	case errors.Is(err, ErrBadLogin):
