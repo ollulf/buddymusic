@@ -24,7 +24,7 @@ async function run() {
     out.replaceChildren(
       artists.length ? h("section", {}, h("h2", {}, t("library.artists")), artistList(artists)) : null,
       albums.length ? h("section", {}, h("h2", {}, t("search.albums")), h("div", { class: "grid" }, albums.map(albumCard))) : null,
-      songs.length ? h("section", {}, h("h2", {}, t("search.songs")), h("ol", { class: "songs card" }, songs.map((_, i) => songRow(songs, i, { showArtist: true, showCover: true, onUnauthorized: runOpts.onUnauthorized })))) : null);
+      songs.length ? h("section", {}, h("h2", {}, t("search.songs")), h("ol", { class: "songs" }, songs.map((_, i) => songRow(songs, i, { showArtist: true, showCover: true, onUnauthorized: runOpts.onUnauthorized })))) : null);
   } catch (e) {
     if (mine !== seq) return;
     if (e instanceof Unauthorized) return runOpts.onUnauthorized?.();

@@ -178,7 +178,7 @@ async function renderPlaylist(container, id, opts) {
           } catch (e) { report(e, opts, "delete"); }
         } }, t("playlists.delete")) : null),
       own ? h("label", { class: "pl-public" }, publicBox, h("span", {}, t("playlists.publicHint"))) : null),
-    songs.length ? h("ol", { class: "songs card" }, rows)
+    songs.length ? h("ol", { class: "songs" }, rows)
       : h("p", { class: "card muted" }, own ? t("playlists.emptyOwn") : t("playlists.empty")));
 }
 

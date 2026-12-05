@@ -539,7 +539,7 @@ async function renderAlbum(container, id, opts) {
           Array.isArray(al.uploadedBy) && al.uploadedBy.length
             ? h("div", { class: "uploaded-by" }, t("library.uploadedBy", { names: al.uploadedBy.join(", ") })) : null,
           albumActions(al, songs, opts, { editAlbum, deleteAlbum }))),
-      h("ol", { class: "songs card" }, songs.map((_, i) => songRow(songs, i, { album: al, onDelete: deleteTrack, onUnauthorized: opts.onUnauthorized }))));
+      h("ol", { class: "songs" }, songs.map((_, i) => songRow(songs, i, { album: al, onDelete: deleteTrack, onUnauthorized: opts.onUnauthorized }))));
   } catch (e) {
     container.replaceChildren(albumBackLink(), failBox(e, opts));
   }

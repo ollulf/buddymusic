@@ -19,7 +19,7 @@ export async function renderFavorites(container, opts = {}) {
               h("button", { class: "primary", onclick: () => { const l = live(); if (l.length) player.playList(l, 0); } }, t("favorites.playAll")),
               h("button", { onclick: () => { const l = live(); if (l.length) { player.playList(l, Math.floor(Math.random() * l.length)); if (!player.settings().shuffle) player.toggleShuffle(); } } }, t("player.shuffle")),
               h("button", { onclick: () => { const l = live(); if (l.length) player.addToQueue(l); } }, t("song.addToQueue"))),
-            h("ol", { class: "songs card" }, songs.map((_, i) => songRow(songs, i, { showArtist: true, showCover: true, onUnauthorized: opts.onUnauthorized })))]
+            h("ol", { class: "songs" }, songs.map((_, i) => songRow(songs, i, { showArtist: true, showCover: true, onUnauthorized: opts.onUnauthorized })))]
           : h("p", { class: "card muted" }, t("favorites.noSongs"))),
       h("section", {},
         h("h2", {}, t("favorites.albums", { n: albums.length })),

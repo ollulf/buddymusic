@@ -148,11 +148,11 @@ function friendRow(f) {
     img.addEventListener("error", () => { pic.innerHTML = AVATAR; });
     pic.append(img);
   } else pic.innerHTML = AVATAR;
-  let what;
+  let what, when;
   if (!f.online && f.lastTitle) {
-    const track = f.lastArtist ? `${f.lastTitle} – ${f.lastArtist}` : f.lastTitle;
-    what = t("friends.lastTrack", { track, when: relTime(f.lastAt) });
-  } else if (!f.online) what = t("friends.lastSeen", { when: relTime(f.lastSeen) });
+    what = f.lastArtist ? `${f.lastTitle} – ${f.lastArtist}` : f.lastTitle;
+    when = relTime(f.lastAt);
+  } else if (!f.online) when = t("friends.lastSeen", { when: relTime(f.lastSeen) });
   else if (f.state === "playing" || f.state === "paused") {
     const track = f.artist ? `${f.title} – ${f.artist}` : f.title;
     what = f.state === "paused" ? t("friends.paused", { track }) : track;
@@ -163,7 +163,8 @@ function friendRow(f) {
       h("span", { class: "friend-name", title: f.name ? `${f.name} (@${f.user})` : f.user }, h("span", { class: "dot", "aria-hidden": "true" }),
         f.name ? h("span", { class: "friend-real" }, f.name) : f.user,
         f.name ? h("span", { class: "friend-handle muted" }, `@${f.user}`) : null),
-      h("span", { class: "friend-what", title: what }, what)));
+      what ? h("span", { class: "friend-what", title: what }, what) : null,
+      when ? h("span", { class: "friend-when muted" }, when) : null));
 }
 
 function friendsPanel() {
