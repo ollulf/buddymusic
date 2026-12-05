@@ -1,18 +1,22 @@
 [
   {
-    "version": "1.0.0512.2",
+    "version": "1.0.0512.3",
     "date": "2026-12-05",
     "en": [
       "Friends' activity is shown in full instead of being cut off",
       "Artist names on the album screen are clearly clickable and open the artist page",
       "Artist pages show just the albums",
-      "If you uploaded a whole album, you can now edit it yourself"
+      "If you uploaded a whole album, you can now edit it yourself",
+      "Calmer, more modern song lists: no coloured block, only the playing song is highlighted",
+      "Friends list: the time a friend was last online is shown on its own line"
     ],
     "de": [
       "Die Aktivität deiner Freunde wird vollständig angezeigt statt abgeschnitten",
       "Interpretennamen im Album-Bildschirm sind klar anklickbar und öffnen die Interpretenseite",
       "Interpretenseiten zeigen nur noch die Alben",
-      "Wenn du ein ganzes Album hochgeladen hast, kannst du es jetzt selbst bearbeiten"
+      "Wenn du ein ganzes Album hochgeladen hast, kannst du es jetzt selbst bearbeiten",
+      "Ruhigere, modernere Songlisten: kein farbiger Block, nur der laufende Song ist hervorgehoben",
+      "Freundesliste: Die Zeit, wann ein Freund zuletzt online war, steht in einer eigenen Zeile"
     ]
   },
   {
