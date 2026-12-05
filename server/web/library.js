@@ -187,11 +187,13 @@ function albumGuests(al, songs) {
 }
 
 function artistLink(a) {
-  return h("a", { class: "muted", href: a.id ? `#/library/artist/${encodeURIComponent(a.id)}` : "#/library/artists" }, a.name);
+  return h("a", { class: "muted", href: a.id ? `#/library/artist/${encodeURIComponent(a.id)}` : "#/library/artists", title: a.id ? t("player.goArtist", { name: a.name }) : null }, a.name);
 }
 
 function albumArtistLinks(al, songs) {
-  const list = Array.isArray(al.artists) && al.artists.length ? al.artists : [{ id: al.artistId, name: al.artist }];
+  const ids = new Map((songs || []).filter((s) => s.artistId && s.artist).map((s) => [s.artist.toLowerCase(), s.artistId]));
+  const list = (Array.isArray(al.artists) && al.artists.length ? al.artists : [{ id: al.artistId, name: al.artist }])
+    .map((a) => (a && !a.id && a.name ? { ...a, id: ids.get(a.name.toLowerCase()) || "" } : a));
   const join = (els) => els.flatMap((el, i) => i ? [h("span", { class: "muted" }, ", "), el] : [el]);
   const links = join(list.filter((a) => a?.name).map(artistLink));
   const guests = albumGuests(al, songs).map(artistLink);
