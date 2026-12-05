@@ -5,6 +5,7 @@ import { MAX_ARTISTS, artistEditor, artistNames, splitArtists } from "./artistin
 
 const ERRORS = {
   "admin-only": "edit.adminOnly",
+  "not-owner": "edit.notOwner",
   "bad-request": "edit.badInput",
   "unknown-track": "edit.badInput",
   "outside-library": "delete.outside",

@@ -459,7 +459,7 @@ async function deleteItem(kind, id, opts) {
   }
 }
 
-function canDeleteAlbum(al, opts) {
+function ownsAlbum(al, opts) {
   if (opts.admin) return true;
   const by = Array.isArray(al.uploadedBy) ? al.uploadedBy : [];
   return !!opts.user && by.length > 0 && by.every((u) => u === opts.user);
@@ -486,8 +486,8 @@ function albumActions(al, songs, opts, { editAlbum, deleteAlbum }) {
     { icon: "+", label: t("song.addToQueue"), disabled: none, run: () => player.addToQueue(songs) },
     { icon: "⤵", label: t("song.playNext"), disabled: none, run: () => player.playNext(songs) },
     { icon: "☰", label: `${t("playlists.addTo")}…`, disabled: none, run: () => openAddSheet(songs, opts) },
-    opts.admin ? { icon: "✎", label: t("library.editAlbum"), run: () => editAlbum(more) } : null,
-    canDeleteAlbum(al, opts) ? { icon: "✕", label: t("library.deleteAlbum"), danger: true, run: deleteAlbum } : null,
+    ownsAlbum(al, opts) ? { icon: "✎", label: t("library.editAlbum"), run: () => editAlbum(more) } : null,
+    ownsAlbum(al, opts) ? { icon: "✕", label: t("library.deleteAlbum"), danger: true, run: deleteAlbum } : null,
   ]);
   more.classList.add("album-more");
   more.title = t("library.albumMore");

@@ -135,7 +135,7 @@ func removeBackCover(dir string) error {
 	return nil
 }
 
-func (a *App) adminAlbumDir(w http.ResponseWriter, r *http.Request) (string, string, bool) {
+func (a *App) editableAlbumDir(w http.ResponseWriter, r *http.Request, user string) (string, string, bool) {
 	id := r.PathValue("id")
 	if !validID(id) {
 		writeError(w, http.StatusBadRequest, "bad-request")
@@ -147,13 +147,13 @@ func (a *App) adminAlbumDir(w http.ResponseWriter, r *http.Request) (string, str
 		return "", "", false
 	}
 	admin, err := a.checkAdmin(r.Context(), creds)
-	if err == nil && !admin {
-		writeError(w, http.StatusForbidden, "admin-only")
-		return "", "", false
-	}
 	var songs []navSong
 	if err == nil {
 		songs, err = a.loadAlbum(r.Context(), creds, id)
+	}
+	if err == nil && !admin && !a.ownsAll(user, songs) {
+		writeError(w, http.StatusForbidden, "not-owner")
+		return "", "", false
 	}
 	switch {
 	case errors.Is(err, ErrBadLogin):
@@ -176,7 +176,7 @@ func (a *App) adminAlbumDir(w http.ResponseWriter, r *http.Request) (string, str
 }
 
 func (a *App) handleAlbumBackPut(w http.ResponseWriter, r *http.Request, user string) {
-	id, dir, ok := a.adminAlbumDir(w, r)
+	id, dir, ok := a.editableAlbumDir(w, r, user)
 	if !ok {
 		return
 	}
@@ -199,7 +199,7 @@ func (a *App) handleAlbumBackPut(w http.ResponseWriter, r *http.Request, user st
 }
 
 func (a *App) handleAlbumBackDelete(w http.ResponseWriter, r *http.Request, user string) {
-	id, dir, ok := a.adminAlbumDir(w, r)
+	id, dir, ok := a.editableAlbumDir(w, r, user)
 	if !ok {
 		return
 	}
