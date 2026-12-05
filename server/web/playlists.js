@@ -146,13 +146,19 @@ async function renderPlaylist(container, id, opts) {
   const total = songs.reduce((t, s) => t + (s.duration || 0), 0);
   setPageTitle(pl.name || t("playlists.untitled"), container);
   const publicBox = h("input", { type: "checkbox", checked: !!pl.public, onchange: (e) => patch({ public: e.target.checked }) });
-  const rows = songs.map((_, i) => songRow(songs, i, {
+  const removeSong = async (i) => {
+    try { await apiJSON("DELETE", `/api/music/playlist/${encodeURIComponent(pl.id)}/songs/${i}?songId=${encodeURIComponent(songs[i].id)}`); }
+    catch (e) { report(e, opts, "save"); }
+    reload();
+  };
+  const removeItem = (i) => ({ icon: "−", label: t("playlists.remove"), danger: true, run: () => removeSong(i) });
+  const rows = songs.map((s, i) => songRow(songs, i, {
     showArtist: true, showCover: true, onUnauthorized: opts.onUnauthorized,
     menu: own ? [
       { icon: "↑", label: t("playlists.moveUp"), disabled: i === 0, run: () => move(i, -1) },
       { icon: "↓", label: t("playlists.moveDown"), disabled: i === songs.length - 1, run: () => move(i, 1) },
-      { icon: "−", label: t("playlists.remove"), danger: true, run: () => saveSongs(songs.filter((_, j) => j !== i)) },
-    ] : null,
+      removeItem(i),
+    ] : pl.public && (s.addedBy || "").toLowerCase() === me ? [removeItem(i)] : null,
   }));
   container.replaceChildren(
     back,
@@ -208,14 +214,15 @@ export async function openAddSheet(songs, opts = {}) {
   document.body.append(dlg);
   dlg.showModal();
   try {
-    const own = (await listPlaylists()).filter(mine);
+    const all = await listPlaylists();
+    const own = [...all.filter(mine), ...all.filter((pl) => !mine(pl) && pl.public)];
     list.replaceChildren(...(own.length ? own.map((pl) => h("li", {}, h("button", { class: "sheet-item", onclick: async () => {
       try {
         await apiJSON("POST", `/api/music/playlist/${encodeURIComponent(pl.id)}/songs`, { songIds: ids });
         dlg.close();
         toast(t("playlists.added", { name: pl.name }));
       } catch (e) { report(e, opts, "add"); }
-    } }, h("span", {}, pl.name), h("span", { class: "muted" }, t("common.songCount", { n: pl.songCount || 0 }))))) : [h("li", { class: "muted" }, t("playlists.noneBelow"))]));
+    } }, h("span", {}, pl.name), h("span", { class: "muted" }, [mine(pl) ? null : t("playlists.byLower", { owner: pl.owner }), t("common.songCount", { n: pl.songCount || 0 })].filter(Boolean).join(" · "))))) : [h("li", { class: "muted" }, t("playlists.noneBelow"))]));
   } catch (e) {
     if (e instanceof Unauthorized) { dlg.close(); return opts.onUnauthorized?.(); }
     list.replaceChildren(h("li", { class: "muted" }, t("playlists.loadYoursFailed")));
