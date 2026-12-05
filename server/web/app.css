@@ -552,17 +552,17 @@ button.play-shuf[aria-pressed="true"] { color: var(--accent); background: var(--
 .friends-panel { display: grid; gap: var(--sp-2); border-top: 2px solid var(--ink); padding-top: var(--sp-3); }
 .friends-panel h3 { margin: 0; font-family: var(--mys); font-weight: 400; font-size: var(--fs-lg); color: var(--accent); letter-spacing: .02em; }
 .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); max-height: 260px; overflow-y: auto; }
-.friend { display: flex; gap: var(--sp-2); align-items: center; min-width: 0; color: var(--muted); }
+.friend { display: flex; gap: var(--sp-2); align-items: flex-start; min-width: 0; color: var(--muted); }
 .friend-pic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--ink); background: var(--bg); color: var(--ph); overflow: hidden; }
 .friend.online .friend-pic { color: var(--accent); }
 .friend-pic img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .friend:not(.online) .friend-pic img { opacity: .5; }
-.friend-text { display: grid; min-width: 0; }
+.friend-text { flex: 1; display: grid; min-width: 0; }
 .friend-name { display: flex; flex-wrap: wrap; gap: 0 var(--sp-2); align-items: center; color: var(--fg); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .friend-name .dot { flex: none; width: 6px; height: 6px; background: var(--ph); }
 .friend.online .friend-name .dot { background: var(--ok); }
 .friend-handle { font-size: var(--fs-xs); }
-.friend-what { font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-what { font-size: var(--fs-xs); line-height: 1.3; overflow-wrap: anywhere; }
 .friend.playing .friend-what { color: var(--orange); }
 .friends-empty { margin: 0; font-size: var(--fs-xs); }
 .rec-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; font-family: var(--num); font-size: 11px; line-height: 1; color: var(--accent-fg); background: var(--orange); border: 2px solid var(--ink); pointer-events: none; z-index: 1; }
@@ -571,9 +571,7 @@ button.play-shuf[aria-pressed="true"] { color: var(--accent); background: var(--
 .friends-dot[hidden] { display: none; }
 .recs-panel[hidden] { display: none; }
 .rec { display: flex; gap: var(--sp-2); align-items: flex-start; min-width: 0; color: var(--muted); }
-.rec .friend-text { flex: 1; }
 .rec-track { padding: 0; text-align: left; color: var(--fg); font-size: var(--fs-sm); overflow-wrap: anywhere; box-shadow: none; }
-.rec .friend-what { white-space: normal; }
 .rec.new .rec-track { color: var(--orange); }
 .rec-cover { flex: none; display: block; }
 .rec-kind { justify-self: start; font-size: var(--fs-xs); text-transform: uppercase; color: var(--accent); border: 2px solid var(--accent); padding: 0 var(--sp-1); }
