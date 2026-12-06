@@ -88,6 +88,13 @@ func replaceCover(ctx context.Context, dir string, data []byte) error {
 }
 
 func replaceImage(ctx context.Context, dir, base string, data []byte) error {
+	if sniffImage(data) == "" && convertibleImage(data) {
+		conv, err := resizeCover(ctx, dir, data)
+		if err != nil {
+			return fmt.Errorf("convert cover: %w", err)
+		}
+		data = conv
+	}
 	data = shrinkCover(ctx, dir, data)
 	ext := sniffImage(data)
 	if ext == "" {

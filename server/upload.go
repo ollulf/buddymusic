@@ -51,6 +51,25 @@ func sniffImage(b []byte) string {
 	return ""
 }
 
+func convertibleImage(b []byte) bool {
+	switch {
+	case len(b) >= 12 && bytes.Equal(b[0:4], []byte("RIFF")) && bytes.Equal(b[8:12], []byte("WEBP")):
+		return true
+	case bytes.HasPrefix(b, []byte("GIF87a")), bytes.HasPrefix(b, []byte("GIF89a")):
+		return true
+	case len(b) >= 12 && bytes.Equal(b[4:8], []byte("ftyp")):
+		switch string(b[8:12]) {
+		case "heic", "heix", "hevc", "heim", "heis", "mif1", "msf1", "avif", "avis":
+			return true
+		}
+	}
+	return false
+}
+
+func acceptedImage(b []byte) bool {
+	return sniffImage(b) != "" || convertibleImage(b)
+}
+
 type uploadForm struct {
 	path     string
 	filename string
@@ -147,7 +166,7 @@ func (a *App) readPart(part *multipart.Part, f *uploadForm, dir, id string) (int
 			return http.StatusBadRequest, "bad-cover"
 		}
 		if len(b) > 0 {
-			if sniffImage(b) == "" {
+			if !acceptedImage(b) {
 				return http.StatusUnsupportedMediaType, "unsupported-cover-type"
 			}
 			f.back = b
@@ -161,7 +180,7 @@ func (a *App) readPart(part *multipart.Part, f *uploadForm, dir, id string) (int
 			return http.StatusBadRequest, "bad-cover"
 		}
 		if len(b) > 0 {
-			if sniffImage(b) == "" {
+			if !acceptedImage(b) {
 				return http.StatusUnsupportedMediaType, "unsupported-cover-type"
 			}
 			f.cover = b
