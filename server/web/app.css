@@ -438,8 +438,6 @@ button.add-artist { font-size: var(--fs-xs); padding: 2px var(--sp-2); }
 .pl-count { position: absolute; z-index: var(--z-ribbon); left: 54px; top: 58px; padding: 0 4px; background: var(--orange); color: var(--ink); border: 2px solid var(--ink); font-family: var(--num, var(--pix)); font-size: var(--fs-xs); line-height: 14px; }
 .pl-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pl-text .s-title { font-weight: 700; }
-.pl-desc { font-size: var(--fs-sm); color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pl-desc.none { font-style: italic; opacity: .6; }
 .pl-meta { font-size: var(--fs-xs); color: var(--accent); letter-spacing: .5px; }
 .pl-by { font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .pl-pile .art.jc.pl-case { transition: none; } .pl-main:hover .pl-pile, .pl-main:focus-visible .pl-pile { --step: 7px; } .pl-main:hover .pl-front, .pl-main:focus-visible .pl-front { transform: none; } }
