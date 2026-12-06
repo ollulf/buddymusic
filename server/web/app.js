@@ -139,7 +139,7 @@ let closeProfile = null;
 document.addEventListener("click", (e) => { if (closeProfile && !e.target.closest(".profile")) closeProfile(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && closeProfile) closeProfile(true); });
 swipeToClose("dialog.sheet[open]", "down", (dlg) => dlg.close());
-swipeToClose(".profile-menu:not([hidden])", "up", () => closeProfile?.());
+swipeToClose(".profile-menu:not([hidden])", "right", () => closeProfile?.());
 
 function friendRow(f) {
   const pic = h("span", { class: "friend-pic" });
