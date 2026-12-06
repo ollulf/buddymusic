@@ -60,7 +60,6 @@ function playlistRow(pl, opts, reload) {
       pile(pl),
       h("span", { class: "pl-text" },
         h("span", { class: "s-title" }, pl.name || t("playlists.untitled"), own && pl.public ? h("span", { class: "badge" }, t("playlists.publicBadge")) : null),
-        h("span", { class: pl.comment ? "pl-desc" : "pl-desc none" }, pl.comment || t("playlists.noComment")),
         h("span", { class: "pl-meta" }, meta),
         by ? h("span", { class: "pl-by" }, by) : null)));
 }

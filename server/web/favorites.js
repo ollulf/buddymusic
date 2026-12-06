@@ -44,9 +44,9 @@ function swipeArea(el, get, set) {
   }, { passive: true });
 }
 
-function switcher(counts, set) {
+function switcher(set) {
   const btn = (v) => h("button", { type: "button", role: "tab", class: "fv-seg-btn", "data-v": v, onclick: () => set(v) },
-    t(v === "songs" ? "favorites.songs" : "favorites.albums", { n: counts[v] }));
+    t(v === "songs" ? "favorites.songs" : "favorites.albums"));
   return h("div", { class: "fv-seg", role: "tablist", "aria-label": t("favorites.view") },
     h("span", { class: "fv-seg-thumb" }), btn("songs"), btn("albums"));
 }
@@ -75,7 +75,7 @@ export async function renderFavorites(container, opts = {}) {
       localStorage.setItem(VIEW_KEY, v);
       paint();
     };
-    root.append(h("div", { class: "fv-bar" }, switcher({ songs: songs.length, albums: albums.length }, set)), body);
+    root.append(h("div", { class: "fv-bar" }, switcher(set)), body);
     swipeArea(body, () => view, set);
     paint();
     container.replaceChildren(root);

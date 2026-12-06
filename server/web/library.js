@@ -159,7 +159,7 @@ export function albumCard(al, i = EAGER_COVERS) {
   if (fresh) art.append(holo());
   const card = h("a", { class: fresh ? "album is-new" : "album", href: `#/library/album/${encodeURIComponent(al.id)}` },
     art,
-    fresh ? sparkles() : null,
+    fresh ? sparkles(al.id) : null,
     fresh ? h("span", { class: "new-ribbon", "aria-label": t("library.newSince") }, h("span", {}, t("library.newBadge"))) : null,
     h("span", { class: "a-name" }, al.name || al.title || t("library.unknownAlbum")),
     h("span", { class: "a-sub" }, [al.artist, al.year].filter(Boolean).join(" · ")));
