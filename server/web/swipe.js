@@ -31,6 +31,7 @@ function install() {
     const hit = targets.map((tg) => ({ tg, el: e.target.closest?.(tg.selector) })).find((x) => x.el);
     if (!hit) return;
     if (e.target.closest("input, textarea, select")) return;
+    if (hit.tg.ignore && e.target.closest(hit.tg.ignore)) return;
     const dir = hit.tg.dir;
     const horiz = dir === "left" || dir === "right";
     const sign = dir === "up" || dir === "left" ? -1 : 1;
@@ -63,7 +64,10 @@ function install() {
     if (!cur.drag) return;
     const speed = cur.d / Math.max(1, e.timeStamp - cur.t0);
     const ms = reduced() ? 0 : 180;
-    if (cur.d > DIST || (speed > FLICK && cur.d > 30)) {
+    if (cur.tg.snap && (cur.d > DIST || (speed > FLICK && cur.d > 30))) {
+      reset(cur.el);
+      cur.tg.close(cur.el);
+    } else if (cur.d > DIST || (speed > FLICK && cur.d > 30)) {
       cur.el.style.transition = `transform ${ms}ms ease-out, opacity ${ms}ms ease-out`;
       cur.el.style.transform = cur.horiz
         ? `translateX(${cur.sign * (cur.el.offsetWidth + 40)}px)`
@@ -81,7 +85,7 @@ function install() {
   document.addEventListener("touchcancel", end, { passive: true });
 }
 
-export function swipeToClose(selector, dir, close) {
-  targets.push({ selector, dir, close });
+export function swipeToClose(selector, dir, close, opts = {}) {
+  targets.push({ selector, dir, close, snap: !!opts.snap, ignore: opts.ignore || "" });
   install();
 }
