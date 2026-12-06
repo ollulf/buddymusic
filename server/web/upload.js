@@ -604,13 +604,13 @@ export function renderUpload(container, opts = {}) {
     ondrop: (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); },
   }, h("strong", {}, t("upload.drop")), h("span", {}, t("upload.dropHint")), picker);
 
-  ui.coverInput = h("input", { type: "file", accept: "image/jpeg,image/png", onchange: (e) => {
+  ui.coverInput = h("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp,.heic,.heif,.avif,image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif", onchange: (e) => {
     state.cover = e.target.files[0] || null;
     refresh();
   } });
   ui.preview = h("div", { class: "preview" }, h("span", {}, t("upload.noCover")));
   ui.coverNote = h("span", { class: "muted" });
-  ui.backInput = h("input", { type: "file", accept: "image/jpeg,image/png", onchange: (e) => {
+  ui.backInput = h("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp,.heic,.heif,.avif,image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif", onchange: (e) => {
     state.back = e.target.files[0] || null;
     renderBack();
   } });
