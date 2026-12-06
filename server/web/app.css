@@ -615,6 +615,7 @@ body:has(footer.player.pb:not([hidden])) .settings-rail { bottom: calc(var(--pb-
 .settings-radios { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-2) 0; }
 .feedback-form { width: 100%; }
 .feedback-text { box-sizing: border-box; width: 100%; min-height: 96px; resize: vertical; font: inherit; font-size: var(--fs-sm); padding: var(--sp-2) var(--sp-2); color: var(--fg); background: var(--bg); border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 var(--shade); border-radius: 0; }
+@media (pointer: coarse), (max-width: 760px) { .feedback-text { font-size: max(16px, var(--fs-sm)); } }
 .feedback-list li > .feedback-msg { grid-column: 1 / -1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .feedback-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
 .settings-radios label { display: flex; align-items: baseline; gap: var(--sp-1); cursor: pointer; }
