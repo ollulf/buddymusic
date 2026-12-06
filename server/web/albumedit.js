@@ -61,7 +61,7 @@ export function openAlbumEdit(al, songs, opts = {}) {
   const backStatus = h("p", { class: "muted edit-hint", role: "status" });
   const backImg = h("img", { alt: t("edit.backAlt"), decoding: "async" });
   const backBox = h("div", { class: "edit-back-preview" }, backImg);
-  const backFile = h("input", { type: "file", accept: "image/jpeg,image/png", hidden: true });
+  const backFile = h("input", { type: "file", accept: ".jpg,.jpeg,.png,.webp,.heic,.heif,.avif,image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif", hidden: true });
   const backPick = h("button", { type: "button", onclick: () => backFile.click() });
   const backRemove = h("button", { type: "button" }, t("edit.backRemove"));
   const showBack = (v) => {

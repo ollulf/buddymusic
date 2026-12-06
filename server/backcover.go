@@ -41,7 +41,7 @@ func backCoverVersion(dir string) int64 {
 }
 
 func saveBackCover(ctx context.Context, dir string, data []byte) error {
-	if sniffImage(data) == "" {
+	if !acceptedImage(data) {
 		return errors.New("unsupported back cover type")
 	}
 	return replaceImage(ctx, dir, "back", data)
@@ -185,7 +185,7 @@ func (a *App) handleAlbumBackPut(w http.ResponseWriter, r *http.Request, user st
 		writeError(w, http.StatusRequestEntityTooLarge, "too-large")
 		return
 	}
-	if sniffImage(data) == "" {
+	if !acceptedImage(data) {
 		writeError(w, http.StatusUnsupportedMediaType, "unsupported-cover-type")
 		return
 	}
