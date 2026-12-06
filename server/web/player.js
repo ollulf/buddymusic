@@ -1178,8 +1178,9 @@ export function renderBar(opts = {}) {
   bar.append(minB, restoreB);
   setMin(store.get("bm.pbMin") === "1");
   window.addEventListener("bm:pbshow", () => setMin(false));
-  swipeToClose("footer.player.pb:not(.min):not(.full):not(.tucked):not([hidden])", "down", () => setMin(true), { snap: true, ignore: "button, a, [role=slider], .bar-seek, .vol, [aria-haspopup], .qpanel, .pb-vol-pop, .pb-net-pop, .pb-chips" });
+  swipeToClose("footer.player.pb:not(.min):not(.full):not(.tucked):not([hidden])", "down", () => setMin(true), { snap: true, ignore: "button:not(.pb-disc), a, [role=slider], .bar-seek, .vol, [aria-haspopup], .qpanel, .pb-vol-pop, .pb-net-pop, .pb-chips" });
 
+  swipeToClose("footer.player.pb.full:not([hidden])", "down", () => { if (narrow.matches) setFull(false); }, { snap: true, ignore: "button:not(.pb-disc), a, [role=slider], .bar-seek, .vol, [aria-haspopup], .qpanel, .pb-vol-pop, .pb-net-pop, .pb-chips" });
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let full = false;

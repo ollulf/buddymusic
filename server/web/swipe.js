@@ -62,6 +62,9 @@ function install() {
     const cur = g;
     g = null;
     if (!cur.drag) return;
+    const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    document.addEventListener("click", eat, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", eat, { capture: true }), 400);
     const speed = cur.d / Math.max(1, e.timeStamp - cur.t0);
     const ms = reduced() ? 0 : 180;
     if (cur.tg.snap && (cur.d > DIST || (speed > FLICK && cur.d > 30))) {
