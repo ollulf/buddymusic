@@ -31,25 +31,30 @@ function install() {
     const hit = targets.map((tg) => ({ tg, el: e.target.closest?.(tg.selector) })).find((x) => x.el);
     if (!hit) return;
     if (e.target.closest("input, textarea, select")) return;
-    const sign = hit.tg.dir === "up" ? -1 : 1;
-    if (scrolledAway(e.target, hit.el, sign)) return;
+    if (hit.tg.ignore && e.target.closest(hit.tg.ignore)) return;
+    const dir = hit.tg.dir;
+    const horiz = dir === "left" || dir === "right";
+    const sign = dir === "up" || dir === "left" ? -1 : 1;
+    if (!horiz && scrolledAway(e.target, hit.el, sign)) return;
     const p = e.touches[0];
-    g = { ...hit, sign, x0: p.clientX, y0: p.clientY, t0: e.timeStamp, d: 0, drag: false };
+    g = { ...hit, sign, horiz, x0: p.clientX, y0: p.clientY, t0: e.timeStamp, d: 0, drag: false };
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (!g) return;
     const p = e.touches[0];
-    const dx = p.clientX - g.x0;
-    const d = (p.clientY - g.y0) * g.sign;
+    const mx = p.clientX - g.x0;
+    const my = p.clientY - g.y0;
+    const dx = g.horiz ? my : mx;
+    const d = (g.horiz ? mx : my) * g.sign;
     if (!g.drag) {
       if (Math.abs(dx) < 8 && Math.abs(d) < 8) return;
-      if (d <= 0 || Math.abs(dx) > Math.abs(d)) { g = null; return; }
+      if (d <= 0 || Math.abs(dx) * (g.horiz ? 1.5 : 1) > Math.abs(d)) { g = null; return; }
       g.drag = true;
       g.el.style.transition = "none";
     }
     e.preventDefault();
     g.d = Math.max(0, d);
-    g.el.style.transform = `translateY(${g.sign * g.d}px)`;
+    g.el.style.transform = `${g.horiz ? "translateX" : "translateY"}(${g.sign * g.d}px)`;
     g.el.style.opacity = String(Math.max(0.4, 1 - g.d / 400));
   }, { passive: false });
   const end = (e) => {
@@ -59,9 +64,14 @@ function install() {
     if (!cur.drag) return;
     const speed = cur.d / Math.max(1, e.timeStamp - cur.t0);
     const ms = reduced() ? 0 : 180;
-    if (cur.d > DIST || (speed > FLICK && cur.d > 30)) {
+    if (cur.tg.snap && (cur.d > DIST || (speed > FLICK && cur.d > 30))) {
+      reset(cur.el);
+      cur.tg.close(cur.el);
+    } else if (cur.d > DIST || (speed > FLICK && cur.d > 30)) {
       cur.el.style.transition = `transform ${ms}ms ease-out, opacity ${ms}ms ease-out`;
-      cur.el.style.transform = `translateY(${cur.sign * (cur.el.offsetHeight + 40)}px)`;
+      cur.el.style.transform = cur.horiz
+        ? `translateX(${cur.sign * (cur.el.offsetWidth + 40)}px)`
+        : `translateY(${cur.sign * (cur.el.offsetHeight + 40)}px)`;
       cur.el.style.opacity = "0";
       setTimeout(() => { cur.tg.close(cur.el); reset(cur.el); }, ms);
     } else {
@@ -75,7 +85,7 @@ function install() {
   document.addEventListener("touchcancel", end, { passive: true });
 }
 
-export function swipeToClose(selector, dir, close) {
-  targets.push({ selector, dir, close });
+export function swipeToClose(selector, dir, close, opts = {}) {
+  targets.push({ selector, dir, close, snap: !!opts.snap, ignore: opts.ignore || "" });
   install();
 }

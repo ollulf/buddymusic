@@ -1,6 +1,6 @@
 [
   {
-    "version": "1.0.0612",
+    "version": "1.0.0612.2",
     "date": "2026-12-06",
     "en": [
       "Favorites: switch between Songs and Albums at the top, or swipe left and right",
@@ -8,7 +8,9 @@
       "Playlist overview is tidier, without play and delete buttons on every row",
       "The playlist checkbox is now simply called Public",
       "What's new shows the latest 3 versions, older ones behind a button",
-      "Friend pictures line up neatly with their names"
+      "Friend pictures line up neatly with their names",
+      "Swipe the player down to shrink it to the mini player",
+      "Swipe the friend bar to the right to close it"
     ],
     "de": [
       "Favoriten: oben zwischen Songs und Alben wechseln oder nach links und rechts wischen",
@@ -16,7 +18,9 @@
       "Die Playlist-Übersicht ist aufgeräumter, ohne Abspiel- und Löschknopf in jeder Zeile",
       "Das Playlist-Kästchen heißt jetzt einfach Öffentlich",
       "Neuigkeiten zeigen die letzten 3 Versionen, ältere hinter einem Knopf",
-      "Freundesbilder stehen sauber auf einer Linie mit den Namen"
+      "Freundesbilder stehen sauber auf einer Linie mit den Namen",
+      "Den Player nach unten wischen, um ihn zum Mini-Player zu verkleinern",
+      "Die Freundesleiste nach rechts wischen, um sie zu schließen"
     ]
   },
   {

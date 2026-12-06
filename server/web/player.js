@@ -2,6 +2,7 @@ import { t } from "./i18n.js";
 import { h, coverURL, fmtTime } from "./dom.js";
 import { heartButton, retarget } from "./favs.js";
 import { netMonitor, netChip } from "./net.js";
+import { swipeToClose } from "./swipe.js";
 import { renderViz, vizRisky } from "./viz.js";
 import { fetchAudio, cachedBlob, storeBlob } from "./audiocache.js";
 
@@ -1177,6 +1178,7 @@ export function renderBar(opts = {}) {
   bar.append(minB, restoreB);
   setMin(store.get("bm.pbMin") === "1");
   window.addEventListener("bm:pbshow", () => setMin(false));
+  swipeToClose("footer.player.pb:not(.min):not(.full):not(.tucked):not([hidden])", "down", () => setMin(true), { snap: true, ignore: "button, a, [role=slider], .bar-seek, .vol, [aria-haspopup], .qpanel, .pb-vol-pop, .pb-net-pop, .pb-chips" });
 
   const narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
