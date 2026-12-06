@@ -1,12 +1,16 @@
 [
   {
-    "version": "1.0.0712",
+    "version": "1.0.0712.2",
     "date": "2026-12-07",
     "en": [
-      "Album covers: any JPG works now, also photos from phones and the web"
+      "Album covers: any JPG works now, also photos from phones and the web",
+      "A song can no longer end up twice in a playlist",
+      "The add-to-playlist window closes right after you pick a playlist"
     ],
     "de": [
-      "Albumcover: jedes JPG funktioniert jetzt, auch Fotos vom Handy und aus dem Netz"
+      "Albumcover: jedes JPG funktioniert jetzt, auch Fotos vom Handy und aus dem Netz",
+      "Ein Song landet nicht mehr doppelt in einer Playlist",
+      "Das Fenster zum Hinzufügen schließt sich sofort, wenn du eine Playlist wählst"
     ]
   },
   {

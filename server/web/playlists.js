@@ -178,6 +178,7 @@ export function renderPlaylists(container, parts, opts = {}) {
 
 export async function openAddSheet(songs, opts = {}) {
   const ids = songs.map((s) => s.id);
+  let done = false;
   const list = h("ul", { class: "sheet-list" }, h("li", { class: "muted" }, t("common.loading")));
   const name = h("input", { class: "search-box", placeholder: t("playlists.newPlaceholder"), "aria-label": t("playlists.newPlaceholder") });
   const status = h("div", { class: "muted", role: "status" });
@@ -187,8 +188,12 @@ export async function openAddSheet(songs, opts = {}) {
     h("form", { class: "sheet-new", onsubmit: async (e) => {
       e.preventDefault();
       if (!name.value.trim()) return name.focus();
-      const pl = await createPlaylist(name.value.trim(), ids, opts);
-      if (pl) { dlg.close(); toast(t("playlists.added", { name: pl.name })); }
+      if (done) return;
+      done = true;
+      const newName = name.value.trim();
+      dlg.close();
+      const pl = await createPlaylist(newName, ids, opts);
+      if (pl) toast(t("playlists.added", { name: pl.name || newName }));
     } }, name, h("button", { class: "primary", type: "submit" }, t("playlists.create"))),
     status,
     h("button", { class: "ghost", type: "button", onclick: () => dlg.close() }, t("common.cancel")));
@@ -199,14 +204,21 @@ export async function openAddSheet(songs, opts = {}) {
     const all = await listPlaylists();
     const own = [...all.filter(mine), ...all.filter((pl) => !mine(pl) && pl.public)];
     list.replaceChildren(...(own.length ? own.map((pl) => h("li", {}, h("button", { class: "sheet-item", onclick: async () => {
+      if (done) return;
+      done = true;
+      dlg.close();
       try {
-        await apiJSON("POST", `/api/music/playlist/${encodeURIComponent(pl.id)}/songs`, { songIds: ids });
-        dlg.close();
-        toast(t("playlists.added", { name: pl.name }));
+        const res = await apiJSON("POST", `/api/music/playlist/${encodeURIComponent(pl.id)}/songs`, { songIds: ids });
+        const added = res?.added ?? ids.length;
+        const skipped = res?.skipped ?? 0;
+        if (!added && skipped) toast(t("playlists.alreadyIn", { name: pl.name }));
+        else if (skipped) toast(t("playlists.addedSkipped", { name: pl.name, n: skipped }));
+        else toast(t("playlists.added", { name: pl.name }));
       } catch (e) { report(e, opts, "add"); }
     } }, h("span", {}, pl.name), h("span", { class: "muted" }, [mine(pl) ? null : t("playlists.byLower", { owner: pl.owner }), t("common.songCount", { n: pl.songCount || 0 })].filter(Boolean).join(" · "))))) : [h("li", { class: "muted" }, t("playlists.noneBelow"))]));
   } catch (e) {
     if (e instanceof Unauthorized) { dlg.close(); return opts.onUnauthorized?.(); }
+    if (done) return;
     list.replaceChildren(h("li", { class: "muted" }, t("playlists.loadYoursFailed")));
   }
 }
