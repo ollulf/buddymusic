@@ -33,3 +33,28 @@ func safeSegment(s string) string {
 	}
 	return out
 }
+
+func fixMojibake(s string) string {
+	for i := 0; i < 3; i++ {
+		b := make([]byte, 0, len(s))
+		high := false
+		for _, r := range s {
+			if r > 0xff {
+				return s
+			}
+			if r >= 0x80 {
+				high = true
+			}
+			b = append(b, byte(r))
+		}
+		if !high || !utf8.Valid(b) {
+			return s
+		}
+		s = string(b)
+	}
+	return s
+}
+
+func folderKey(s string) string {
+	return safeSegment(fixMojibake(s))
+}
