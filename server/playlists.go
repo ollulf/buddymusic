@@ -226,6 +226,21 @@ func (a *App) handlePlaylistGet(w http.ResponseWriter, r *http.Request, user str
 	writeJSON(w, http.StatusOK, full)
 }
 
+func newPlaylistSongs(existing, add []string) []string {
+	seen := make(map[string]bool, len(existing)+len(add))
+	for _, id := range existing {
+		seen[id] = true
+	}
+	fresh := []string{}
+	for _, id := range add {
+		if !seen[id] {
+			seen[id] = true
+			fresh = append(fresh, id)
+		}
+	}
+	return fresh
+}
+
 func (a *App) handlePlaylistAdd(w http.ResponseWriter, r *http.Request, user string) {
 	var in struct {
 		SongIDs []string `json:"songIds"`
@@ -246,17 +261,21 @@ func (a *App) handlePlaylistAdd(w http.ResponseWriter, r *http.Request, user str
 		writeError(w, http.StatusForbidden, "not-owner")
 		return
 	}
-	q := url.Values{"playlistId": {info.ID}, "songIdToAdd": in.SongIDs}
-	if _, err := a.nav.raw(r.Context(), "updatePlaylist.view", "", a.playlistWriter(info, user, creds), q); err != nil {
-		writeNavError(w, "updatePlaylist.view", err)
-		return
-	}
-	if !own {
-		if err := a.store.AddPlaylistSongs(info.ID, user, in.SongIDs, time.Now()); err != nil {
-			log.Printf("playlist adds: %v", err)
+	fresh := newPlaylistSongs(info.songIDs(), in.SongIDs)
+	skipped := len(in.SongIDs) - len(fresh)
+	if len(fresh) > 0 {
+		q := url.Values{"playlistId": {info.ID}, "songIdToAdd": fresh}
+		if _, err := a.nav.raw(r.Context(), "updatePlaylist.view", "", a.playlistWriter(info, user, creds), q); err != nil {
+			writeNavError(w, "updatePlaylist.view", err)
+			return
+		}
+		if !own {
+			if err := a.store.AddPlaylistSongs(info.ID, user, fresh, time.Now()); err != nil {
+				log.Printf("playlist adds: %v", err)
+			}
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": info.ID})
+	writeJSON(w, http.StatusOK, map[string]any{"id": info.ID, "added": len(fresh), "skipped": skipped})
 }
 
 func (a *App) handlePlaylistRemove(w http.ResponseWriter, r *http.Request, user string) {

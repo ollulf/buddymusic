@@ -27,13 +27,13 @@ func TestPublicPlaylistCollab(t *testing.T) {
 		return strings.Join(parts, ",")
 	}
 
-	if rec := asUser(t, a, max, "POST", "/api/music/playlist/pl-boss-pub/songs", `{"songIds":["s2","s1"]}`); rec.Code != 200 {
+	if rec := asUser(t, a, max, "POST", "/api/music/playlist/pl-boss-pub/songs", `{"songIds":["s2","s4"]}`); rec.Code != 200 {
 		t.Fatalf("non-owner add to public: %d %s", rec.Code, rec.Body)
 	}
 	if rec := asUser(t, a, boss, "POST", "/api/music/playlist/pl-boss-pub/songs", `{"songIds":["s3"]}`); rec.Code != 200 {
 		t.Fatalf("owner add: %d %s", rec.Code, rec.Body)
 	}
-	if got := summary(max); got != "s1@boss,s2@max,s1@max,s3@boss" {
+	if got := summary(max); got != "s1@boss,s2@max,s4@max,s3@boss" {
 		t.Fatalf("added-by: %s", got)
 	}
 	if rec := asUser(t, a, max, "POST", "/api/music/playlist/pl-boss-priv/songs", `{"songIds":["s2"]}`); rec.Code != 404 && rec.Code != 403 {
@@ -57,7 +57,7 @@ func TestPublicPlaylistCollab(t *testing.T) {
 	if rec := asUser(t, a, max, "DELETE", "/api/music/playlist/pl-boss-pub/songs/2?songId=s2", ""); rec.Code != 409 {
 		t.Fatalf("stale index: %d", rec.Code)
 	}
-	if rec := asUser(t, a, max, "DELETE", "/api/music/playlist/pl-boss-pub/songs/2?songId=s1", ""); rec.Code != 200 {
+	if rec := asUser(t, a, max, "DELETE", "/api/music/playlist/pl-boss-pub/songs/2?songId=s4", ""); rec.Code != 200 {
 		t.Fatalf("remove own addition: %d %s", rec.Code, rec.Body)
 	}
 	if got := summary(boss); got != "s1@boss,s2@max,s3@boss" {
@@ -89,5 +89,51 @@ func TestPlaylistAddedBy(t *testing.T) {
 	users, _ = playlistAddedBy("boss", []string{"a", "a", "a"}, adds[:1])
 	if strings.Join(users, ",") != "boss,boss,max" {
 		t.Fatalf("older entries: %v", users)
+	}
+}
+
+func TestPlaylistAddSkipsDuplicates(t *testing.T) {
+	a := newTestAppWith(t, fakePlaylists())
+	max := loginAs(t, a, "max", "secret")
+	boss := loginAs(t, a, "boss", "bosspw")
+	songs := func() string {
+		t.Helper()
+		rec := asUser(t, a, boss, "GET", "/api/music/playlist/pl-boss-pub", "")
+		var pl struct {
+			Entry []map[string]string `json:"entry"`
+		}
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &pl) != nil {
+			t.Fatalf("get %d: %s", rec.Code, rec.Body)
+		}
+		var parts []string
+		for _, e := range pl.Entry {
+			parts = append(parts, e["id"]+"@"+e["addedBy"])
+		}
+		return strings.Join(parts, ",")
+	}
+	add := func(c *http.Cookie, body string, added, skipped int) {
+		t.Helper()
+		rec := asUser(t, a, c, "POST", "/api/music/playlist/pl-boss-pub/songs", body)
+		var out struct {
+			Added   int `json:"added"`
+			Skipped int `json:"skipped"`
+		}
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &out) != nil || out.Added != added || out.Skipped != skipped {
+			t.Fatalf("add %s: %d %s", body, rec.Code, rec.Body)
+		}
+	}
+
+	add(boss, `{"songIds":["s1"]}`, 0, 1)
+	add(max, `{"songIds":["s1"]}`, 0, 1)
+	if got := songs(); got != "s1@boss" {
+		t.Fatalf("song already in playlist added again: %s", got)
+	}
+	add(max, `{"songIds":["s2","s2","s1","s3"]}`, 2, 2)
+	if got := songs(); got != "s1@boss,s2@max,s3@max" {
+		t.Fatalf("duplicates within one request: %s", got)
+	}
+	add(boss, `{"songIds":["s4","s4"]}`, 1, 1)
+	if got := songs(); got != "s1@boss,s2@max,s3@max,s4@boss" {
+		t.Fatalf("owner duplicates within one request: %s", got)
 	}
 }
