@@ -8,12 +8,25 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type playlistInfo struct {
 	ID        string `json:"id"`
 	Owner     string `json:"owner"`
 	SongCount int    `json:"songCount"`
+	Public    bool   `json:"public"`
+	Entry     []struct {
+		ID string `json:"id"`
+	} `json:"entry"`
+}
+
+func (info playlistInfo) songIDs() []string {
+	ids := make([]string, len(info.Entry))
+	for i, e := range info.Entry {
+		ids[i] = e.ID
+	}
+	return ids
 }
 
 func writeNavError(w http.ResponseWriter, what string, err error) {
@@ -55,25 +68,33 @@ func validIDs(ids []string) bool {
 	return true
 }
 
-func (a *App) ownPlaylist(w http.ResponseWriter, r *http.Request, user string) (SubsonicCreds, playlistInfo, bool) {
+func (a *App) loadPlaylist(w http.ResponseWriter, r *http.Request) (SubsonicCreds, playlistInfo, []byte, bool) {
 	var info playlistInfo
 	id := r.PathValue("id")
 	if !validID(id) {
 		writeError(w, http.StatusBadRequest, "bad-request")
-		return SubsonicCreds{}, info, false
+		return SubsonicCreds{}, info, nil, false
 	}
 	creds, err := a.sessionCreds(r)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return creds, info, false
+		return creds, info, nil, false
 	}
 	body, err := a.nav.raw(r.Context(), "getPlaylist.view", "playlist", creds, url.Values{"id": {id}})
 	if err != nil {
 		writeNavError(w, "getPlaylist.view", err)
-		return creds, info, false
+		return creds, info, nil, false
 	}
 	if err := json.Unmarshal(body, &info); err != nil || info.ID == "" {
 		writeError(w, http.StatusNotFound, "not-found")
+		return creds, info, nil, false
+	}
+	return creds, info, body, true
+}
+
+func (a *App) ownPlaylist(w http.ResponseWriter, r *http.Request, user string) (SubsonicCreds, playlistInfo, bool) {
+	creds, info, _, ok := a.loadPlaylist(w, r)
+	if !ok {
 		return creds, info, false
 	}
 	if !strings.EqualFold(info.Owner, user) {
@@ -160,35 +181,149 @@ func (a *App) handlePlaylistDelete(w http.ResponseWriter, r *http.Request, user 
 		writeNavError(w, "deletePlaylist.view", err)
 		return
 	}
+	if err := a.store.DeletePlaylistAdds(info.ID); err != nil {
+		log.Printf("playlist adds cleanup: %v", err)
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (a *App) handlePlaylistSongs(replace bool) userHandler {
-	return func(w http.ResponseWriter, r *http.Request, user string) {
-		var in struct {
-			SongIDs []string `json:"songIds"`
-		}
-		if !readJSON(w, r, &in) {
-			return
-		}
-		if !validIDs(in.SongIDs) || (!replace && len(in.SongIDs) == 0) {
-			writeError(w, http.StatusBadRequest, "bad-request")
-			return
-		}
-		creds, info, ok := a.ownPlaylist(w, r, user)
-		if !ok {
-			return
-		}
-		q := url.Values{"playlistId": {info.ID}, "songIdToAdd": in.SongIDs}
-		if replace {
-			for i := 0; i < info.SongCount; i++ {
-				q.Add("songIndexToRemove", strconv.Itoa(i))
-			}
-		}
-		if _, err := a.nav.raw(r.Context(), "updatePlaylist.view", "", creds, q); err != nil {
-			writeNavError(w, "updatePlaylist.view", err)
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"id": info.ID})
+func (a *App) playlistWriter(info playlistInfo, user string, creds SubsonicCreds) SubsonicCreds {
+	if strings.EqualFold(info.Owner, user) {
+		return creds
 	}
+	return NewCreds(a.cfg.ScanUser, a.cfg.ScanPassword)
+}
+
+func (a *App) handlePlaylistGet(w http.ResponseWriter, r *http.Request, user string) {
+	_, info, body, ok := a.loadPlaylist(w, r)
+	if !ok {
+		return
+	}
+	var full map[string]json.RawMessage
+	var entries []map[string]json.RawMessage
+	adds, err := a.store.PlaylistAdds(info.ID)
+	if err == nil {
+		err = json.Unmarshal(body, &full)
+	}
+	if err == nil && full["entry"] != nil {
+		err = json.Unmarshal(full["entry"], &entries)
+	}
+	if err != nil {
+		log.Printf("playlist added-by: %v", err)
+		writeJSON(w, http.StatusOK, json.RawMessage(body))
+		return
+	}
+	users, _ := playlistAddedBy(info.Owner, info.songIDs(), adds)
+	for i, e := range entries {
+		if i < len(users) {
+			b, _ := json.Marshal(users[i])
+			e["addedBy"] = b
+		}
+	}
+	if entries != nil {
+		full["entry"], _ = json.Marshal(entries)
+	}
+	writeJSON(w, http.StatusOK, full)
+}
+
+func (a *App) handlePlaylistAdd(w http.ResponseWriter, r *http.Request, user string) {
+	var in struct {
+		SongIDs []string `json:"songIds"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if !validIDs(in.SongIDs) || len(in.SongIDs) == 0 {
+		writeError(w, http.StatusBadRequest, "bad-request")
+		return
+	}
+	creds, info, _, ok := a.loadPlaylist(w, r)
+	if !ok {
+		return
+	}
+	own := strings.EqualFold(info.Owner, user)
+	if !own && !info.Public {
+		writeError(w, http.StatusForbidden, "not-owner")
+		return
+	}
+	q := url.Values{"playlistId": {info.ID}, "songIdToAdd": in.SongIDs}
+	if _, err := a.nav.raw(r.Context(), "updatePlaylist.view", "", a.playlistWriter(info, user, creds), q); err != nil {
+		writeNavError(w, "updatePlaylist.view", err)
+		return
+	}
+	if !own {
+		if err := a.store.AddPlaylistSongs(info.ID, user, in.SongIDs, time.Now()); err != nil {
+			log.Printf("playlist adds: %v", err)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": info.ID})
+}
+
+func (a *App) handlePlaylistRemove(w http.ResponseWriter, r *http.Request, user string) {
+	index, err := strconv.Atoi(r.PathValue("index"))
+	songID := r.URL.Query().Get("songId")
+	if err != nil || index < 0 || !validID(songID) {
+		writeError(w, http.StatusBadRequest, "bad-request")
+		return
+	}
+	creds, info, _, ok := a.loadPlaylist(w, r)
+	if !ok {
+		return
+	}
+	songs := info.songIDs()
+	if index >= len(songs) || songs[index] != songID {
+		writeError(w, http.StatusConflict, "changed")
+		return
+	}
+	adds, err := a.store.PlaylistAdds(info.ID)
+	if err != nil {
+		log.Printf("playlist adds: %v", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	users, seqs := playlistAddedBy(info.Owner, songs, adds)
+	if !strings.EqualFold(info.Owner, user) && (!info.Public || !strings.EqualFold(users[index], user)) {
+		writeError(w, http.StatusForbidden, "not-owner")
+		return
+	}
+	q := url.Values{"playlistId": {info.ID}, "songIndexToRemove": {strconv.Itoa(index)}}
+	if _, err := a.nav.raw(r.Context(), "updatePlaylist.view", "", a.playlistWriter(info, user, creds), q); err != nil {
+		writeNavError(w, "updatePlaylist.view", err)
+		return
+	}
+	if seqs[index] != 0 {
+		if err := a.store.DeletePlaylistAdd(seqs[index]); err != nil {
+			log.Printf("playlist adds: %v", err)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": info.ID})
+}
+
+func (a *App) handlePlaylistReplace(w http.ResponseWriter, r *http.Request, user string) {
+	var in struct {
+		SongIDs []string `json:"songIds"`
+	}
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if !validIDs(in.SongIDs) {
+		writeError(w, http.StatusBadRequest, "bad-request")
+		return
+	}
+	creds, info, ok := a.ownPlaylist(w, r, user)
+	if !ok {
+		return
+	}
+	q := url.Values{"playlistId": {info.ID}, "songIdToAdd": in.SongIDs}
+	for i := 0; i < info.SongCount; i++ {
+		q.Add("songIndexToRemove", strconv.Itoa(i))
+	}
+	if _, err := a.nav.raw(r.Context(), "updatePlaylist.view", "", creds, q); err != nil {
+		writeNavError(w, "updatePlaylist.view", err)
+		return
+	}
+	if err := a.store.PrunePlaylistAdds(info.ID, in.SongIDs); err != nil {
+		log.Printf("playlist adds: %v", err)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": info.ID})
 }

@@ -35,16 +35,6 @@ async function createPlaylist(name, songIds, opts) {
   }
 }
 
-function deleteButton(pl, opts, after) {
-  return h("button", { class: "icon more danger", title: t("playlists.delete"), "aria-label": t("playlists.deleteNamed", { name: pl.name }), onclick: async () => {
-    if (!confirm(t("playlists.confirmDelete", { name: pl.name }))) return;
-    try {
-      await apiJSON("DELETE", `/api/music/playlist/${encodeURIComponent(pl.id)}`);
-      after();
-    } catch (e) { report(e, opts, "delete"); }
-  } }, "✕");
-}
-
 function pile(pl) {
   const covers = (pl.covers || []).slice(0, 5);
   const n = pl.songCount || 0;
@@ -72,15 +62,7 @@ function playlistRow(pl, opts, reload) {
         h("span", { class: "s-title" }, pl.name || t("playlists.untitled"), own && pl.public ? h("span", { class: "badge" }, t("playlists.publicBadge")) : null),
         h("span", { class: pl.comment ? "pl-desc" : "pl-desc none" }, pl.comment || t("playlists.noComment")),
         h("span", { class: "pl-meta" }, meta),
-        by ? h("span", { class: "pl-by" }, by) : null)),
-    h("span", { class: "pl-actions" },
-      h("button", { class: "icon more", title: t("player.play"), "aria-label": t("playlists.playNamed", { name: pl.name }), onclick: async () => {
-        try {
-          const full = await api(`/api/music/playlist/${encodeURIComponent(pl.id)}`);
-          if (full.entry?.length) player.playList(full.entry, 0);
-        } catch (e) { report(e, opts, "load"); }
-      } }, "▶"),
-      own ? deleteButton(pl, opts, reload) : null));
+        by ? h("span", { class: "pl-by" }, by) : null)));
 }
 
 async function renderOverview(container, opts) {
@@ -146,13 +128,19 @@ async function renderPlaylist(container, id, opts) {
   const total = songs.reduce((t, s) => t + (s.duration || 0), 0);
   setPageTitle(pl.name || t("playlists.untitled"), container);
   const publicBox = h("input", { type: "checkbox", checked: !!pl.public, onchange: (e) => patch({ public: e.target.checked }) });
-  const rows = songs.map((_, i) => songRow(songs, i, {
+  const removeSong = async (i) => {
+    try { await apiJSON("DELETE", `/api/music/playlist/${encodeURIComponent(pl.id)}/songs/${i}?songId=${encodeURIComponent(songs[i].id)}`); }
+    catch (e) { report(e, opts, "save"); }
+    reload();
+  };
+  const removeItem = (i) => ({ icon: "−", label: t("playlists.remove"), danger: true, run: () => removeSong(i) });
+  const rows = songs.map((s, i) => songRow(songs, i, {
     showArtist: true, showCover: true, onUnauthorized: opts.onUnauthorized,
     menu: own ? [
       { icon: "↑", label: t("playlists.moveUp"), disabled: i === 0, run: () => move(i, -1) },
       { icon: "↓", label: t("playlists.moveDown"), disabled: i === songs.length - 1, run: () => move(i, 1) },
-      { icon: "−", label: t("playlists.remove"), danger: true, run: () => saveSongs(songs.filter((_, j) => j !== i)) },
-    ] : null,
+      removeItem(i),
+    ] : pl.public && (s.addedBy || "").toLowerCase() === me ? [removeItem(i)] : null,
   }));
   container.replaceChildren(
     back,
@@ -177,7 +165,7 @@ async function renderPlaylist(container, id, opts) {
             location.hash = "#/playlists";
           } catch (e) { report(e, opts, "delete"); }
         } }, t("playlists.delete")) : null),
-      own ? h("label", { class: "pl-public" }, publicBox, h("span", {}, t("playlists.publicHint"))) : null),
+      own ? h("label", { class: "pl-public" }, publicBox, h("span", {}, t("playlists.publicBadge"))) : null),
     songs.length ? h("ol", { class: "songs" }, rows)
       : h("p", { class: "card muted" }, own ? t("playlists.emptyOwn") : t("playlists.empty")));
 }
@@ -208,14 +196,15 @@ export async function openAddSheet(songs, opts = {}) {
   document.body.append(dlg);
   dlg.showModal();
   try {
-    const own = (await listPlaylists()).filter(mine);
+    const all = await listPlaylists();
+    const own = [...all.filter(mine), ...all.filter((pl) => !mine(pl) && pl.public)];
     list.replaceChildren(...(own.length ? own.map((pl) => h("li", {}, h("button", { class: "sheet-item", onclick: async () => {
       try {
         await apiJSON("POST", `/api/music/playlist/${encodeURIComponent(pl.id)}/songs`, { songIds: ids });
         dlg.close();
         toast(t("playlists.added", { name: pl.name }));
       } catch (e) { report(e, opts, "add"); }
-    } }, h("span", {}, pl.name), h("span", { class: "muted" }, t("common.songCount", { n: pl.songCount || 0 }))))) : [h("li", { class: "muted" }, t("playlists.noneBelow"))]));
+    } }, h("span", {}, pl.name), h("span", { class: "muted" }, [mine(pl) ? null : t("playlists.byLower", { owner: pl.owner }), t("common.songCount", { n: pl.songCount || 0 })].filter(Boolean).join(" · "))))) : [h("li", { class: "muted" }, t("playlists.noneBelow"))]));
   } catch (e) {
     if (e instanceof Unauthorized) { dlg.close(); return opts.onUnauthorized?.(); }
     list.replaceChildren(h("li", { class: "muted" }, t("playlists.loadYoursFailed")));
