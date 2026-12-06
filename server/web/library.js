@@ -13,7 +13,34 @@ const deletedSongs = new Set();
 const deletedAlbums = new Set();
 const liveAlbums = (list) => (list || []).filter((al) => !deletedAlbums.has(al.id));
 
-const LISTS = [["newest", t("library.new")], ["artists", t("library.artists")]];
+const CONCEPTS = ["a", "b", "c"];
+const CONCEPT_KEY = "bm.libConcept";
+const libConcept = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("lib");
+    if (q !== null) {
+      if (CONCEPTS.includes(q)) localStorage.setItem(CONCEPT_KEY, q);
+      else localStorage.removeItem(CONCEPT_KEY);
+    }
+    const v = localStorage.getItem(CONCEPT_KEY);
+    return CONCEPTS.includes(v) ? v : "";
+  } catch { return ""; }
+})();
+
+function setConcept(v) {
+  try {
+    if (v) localStorage.setItem(CONCEPT_KEY, v);
+    else localStorage.removeItem(CONCEPT_KEY);
+  } catch {}
+  location.hash = "#/library";
+  location.reload();
+}
+
+const LISTS = libConcept
+  ? [["home", t("library.home")], ["newest", t("library.all")], ["artists", t("library.artists")]]
+  : [["newest", t("library.new")], ["artists", t("library.artists")]];
+const DEFAULT_LIST = libConcept ? "home" : "newest";
+export const libraryDefault = DEFAULT_LIST;
 
 const EAGER_COVERS = 12;
 
@@ -274,7 +301,24 @@ const genreSel = new Set();
 let genresPromise = null;
 const genreQuery = () => [...genreSel].map((g) => `&genre=${encodeURIComponent(g)}`).join("");
 const PAGE = 60;
-const albumsPath = (kind, offset = 0) => `/api/music/albums?type=${kind}&size=${PAGE}${offset ? `&offset=${offset}` : ""}${genreQuery()}`;
+const SORT_KEY = "bm.libSort";
+const SORTS = ["added", "yearDesc", "yearAsc"];
+let sortMode = (() => { try { const v = sessionStorage.getItem(SORT_KEY); return SORTS.includes(v) ? v : "added"; } catch { return "added"; } })();
+let curDecade = 0;
+
+function setSort(v) {
+  sortMode = v;
+  try { sessionStorage.setItem(SORT_KEY, v); } catch {}
+}
+
+function listType(kind) {
+  if (kind === "decade") return `byYear&fromYear=${curDecade}&toYear=${curDecade + 9}`;
+  if (kind === "newest" && libConcept && sortMode === "yearDesc") return "byYear&fromYear=9999&toYear=0";
+  if (kind === "newest" && libConcept && sortMode === "yearAsc") return "byYear&fromYear=0&toYear=9999";
+  return kind;
+}
+
+const albumsPath = (kind, offset = 0) => `/api/music/albums?type=${listType(kind)}&size=${PAGE}${offset ? `&offset=${offset}` : ""}${genreQuery()}`;
 
 function loadGenres() {
   if (!genresPromise) {
@@ -373,8 +417,8 @@ async function genreArtists() {
 }
 
 export function prefetchLibrary(parts) {
-  const kind = parts[0] || "newest";
-  if (kind === "artists" || !LISTS.some(([k]) => k === kind)) return;
+  const kind = parts[0] || DEFAULT_LIST;
+  if (kind === "artists" || kind === "home" || !LISTS.some(([k]) => k === kind)) return;
   const path = albumsPath(kind);
   const promise = api(path);
   promise.catch(() => {});
@@ -410,10 +454,15 @@ async function renderLists(container, kind, opts) {
     }
     const data = await albumsFor(kind);
     const albums = liveAlbums(data.album);
+    if (!albums.length && kind === "decade") {
+      body.replaceWith(h("div", {}, decadeHead(), h("div", { class: "card muted" }, t("library.noAlbums"))));
+      return;
+    }
     if (!albums.length) {
       body.replaceWith(genreSel.size ? genreEmpty("genre.noAlbums") : h("div", { class: "card muted" }, t("library.noAlbums")));
       return;
     }
+    const top = kind === "decade" ? decadeHead() : kind === "newest" && libConcept ? sortRow(() => renderLists(container, kind, opts)) : null;
     const grid = h("div", { class: "grid" }, albums.map(albumCard));
     let offset = (data.album || []).length;
     const more = h("button", { class: "ghost", type: "button" }, t("library.moreAlbums"));
@@ -433,10 +482,113 @@ async function renderLists(container, kind, opts) {
       more.disabled = false;
       more.textContent = t("library.moreAlbums");
     });
-    body.replaceWith(h("div", {}, grid, offset >= PAGE ? h("div", { class: "more-wrap" }, more) : null));
+    body.replaceWith(h("div", {}, top, grid, offset >= PAGE ? h("div", { class: "more-wrap" }, more) : null));
   } catch (e) {
     body.replaceWith(failBox(e, opts));
   }
+}
+
+function sortRow(onChange) {
+  const label = { added: t("library.sortAdded"), yearDesc: t("library.sortYearDesc"), yearAsc: t("library.sortYearAsc") };
+  return h("div", { class: "filter-row sort-row", role: "group", "aria-label": t("library.sort") },
+    h("span", { class: "muted" }, t("library.sort")),
+    SORTS.map((k) => h("button", { type: "button", class: `pill${k === sortMode ? " on" : ""}`, "aria-pressed": String(k === sortMode), onclick: () => { setSort(k); onChange(); } }, label[k])));
+}
+
+function decadeHead() {
+  return h("div", { class: "shelf-head" }, h("h2", {}, t("library.decade", { n: curDecade })), h("a", { class: "shelf-all", href: "#/library/home" }, t("library.back")));
+}
+
+function conceptBar() {
+  const names = { a: "A", b: "B", c: "C" };
+  return h("div", { class: "filter-row concept-bar", role: "group", "aria-label": t("library.concept") },
+    h("span", { class: "muted" }, t("library.concept")),
+    CONCEPTS.map((k) => h("button", { type: "button", class: `pill${k === libConcept ? " on" : ""}`, onclick: () => setConcept(k) }, names[k])),
+    h("button", { type: "button", class: "pill", onclick: () => setConcept("") }, t("library.conceptOff")));
+}
+
+const shelfPath = (type, size, genre) => `/api/music/albums?type=${type}&size=${size}${genre ? `&genre=${encodeURIComponent(genre)}` : ""}`;
+
+function shelf(title, path, link, pick = (list) => list) {
+  const row = h("div", { class: "shelf-row" }, h("div", { class: "muted" }, t("common.loading")));
+  const head = h("div", { class: "shelf-head" }, h("h2", {}, title),
+    link ? h("a", { class: "shelf-all", href: link.href, onclick: link.onclick }, t("library.showAll")) : null);
+  const sec = h("section", { class: "shelf" }, head, row);
+  api(path).then((d) => {
+    const list = pick(liveAlbums(d.album));
+    if (!list.length) { sec.remove(); return; }
+    row.replaceChildren(...list.map((al, i) => albumCard(al, link && link.eager ? i : EAGER_COVERS)));
+  }).catch(() => sec.remove());
+  return sec;
+}
+
+const freshFirst = (n) => (list) => {
+  const fresh = list.filter(isNewAlbum);
+  return fresh.length >= 4 ? fresh.slice(0, n) : list.slice(0, n);
+};
+
+function newShelf(n) {
+  return shelf(t("library.newAlbums"), shelfPath("newest", 40), { href: "#/library/newest", eager: true, onclick: () => { genreSel.clear(); setSort("added"); } }, freshFirst(n));
+}
+
+function genreLink(name) {
+  return { href: "#/library/newest", onclick: () => { filterByGenre(name); setSort("added"); } };
+}
+
+function genreShelves(count) {
+  const wrap = h("div", { class: "shelves" });
+  loadGenres().then((d) => {
+    wrap.replaceChildren(...(d.genres || []).filter((g) => g.albums > 0).slice(0, count).map((g) => shelf(g.name, shelfPath("newest", 12, g.name), genreLink(g.name))));
+  }).catch(() => {});
+  return wrap;
+}
+
+function genreTiles(count) {
+  const grid = h("div", { class: "genre-tiles" });
+  loadGenres().then((d) => {
+    grid.replaceChildren(...(d.genres || []).filter((g) => g.albums > 0).slice(0, count).map((g) => {
+      const l = genreLink(g.name);
+      return h("a", { class: "genre-tile", href: l.href, onclick: l.onclick }, h("span", { class: "gt-name" }, g.name), h("span", { class: "gt-count" }, t("library.albumCount", { n: g.albums })));
+    }));
+  }).catch(() => {});
+  return h("section", { class: "shelf" }, h("div", { class: "shelf-head" }, h("h2", {}, t("library.genres"))), grid);
+}
+
+const DECADES = [2020, 2010, 2000, 1990, 1980, 1970, 1960];
+
+function decadeRow() {
+  return h("section", { class: "shelf" }, h("div", { class: "shelf-head" }, h("h2", {}, t("library.decades"))),
+    h("div", { class: "filter-row decade-row" }, DECADES.map((y) => h("a", { class: "pill", href: `#/library/decade/${y}` }, t("library.decade", { n: y })))));
+}
+
+function newGrid(n) {
+  const grid = h("div", { class: "grid" }, h("div", { class: "muted" }, t("common.loading")));
+  const sec = h("section", { class: "shelf" }, h("div", { class: "shelf-head" }, h("h2", {}, t("library.newAlbums")),
+    h("a", { class: "shelf-all", href: "#/library/newest", onclick: () => { genreSel.clear(); setSort("added"); } }, t("library.showAll"))), grid);
+  api(shelfPath("newest", 40)).then((d) => {
+    const list = freshFirst(n)(liveAlbums(d.album));
+    if (!list.length) { grid.replaceWith(h("div", { class: "card muted" }, t("library.noAlbums"))); return; }
+    grid.replaceChildren(...list.map(albumCard));
+  }).catch(() => sec.remove());
+  return sec;
+}
+
+function homeSections() {
+  if (libConcept === "b") return [newGrid(6), genreTiles(10), decadeRow()];
+  if (libConcept === "c") return [
+    newShelf(16),
+    shelf(t("library.recent"), shelfPath("recent", 12), null),
+    shelf(t("library.frequent"), shelfPath("frequent", 12), null),
+    genreShelves(4),
+    decadeRow(),
+    shelf(t("library.random"), shelfPath("random", 12), null),
+  ];
+  return [newShelf(16), genreShelves(6)];
+}
+
+function renderHome(container, opts) {
+  const goList = () => { location.hash = "#/library/newest"; };
+  container.replaceChildren(filterPanelEl("home", goList), conceptBar(), h("div", { class: "lib-home" }, homeSections()));
 }
 
 const DELETE_ERRORS = {
@@ -577,5 +729,11 @@ export function renderLibrary(container, parts, opts = {}) {
   const [kind, id] = parts;
   if (kind === "album" && id) return renderAlbum(container, id, opts);
   if (kind === "artist" && id) return renderArtist(container, id, opts);
-  return renderLists(container, LISTS.some(([k]) => k === kind) ? kind : "newest", opts);
+  if (libConcept && kind === "decade" && /^\d{4}$/.test(id || "")) {
+    curDecade = Number(id);
+    return renderLists(container, "decade", opts);
+  }
+  const list = LISTS.some(([k]) => k === kind) ? kind : DEFAULT_LIST;
+  if (list === "home") return renderHome(container, opts);
+  return renderLists(container, list, opts);
 }

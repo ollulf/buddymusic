@@ -148,9 +148,18 @@ func albumListParams(r *http.Request) (url.Values, bool) {
 		t = "newest"
 	}
 	switch t {
-	case "newest", "recent", "random", "frequent", "alphabeticalByName", "starred":
+	case "newest", "recent", "random", "frequent", "alphabeticalByName", "starred", "byYear":
 	default:
 		return nil, false
+	}
+	var years url.Values
+	if t == "byYear" {
+		from, err1 := strconv.Atoi(r.URL.Query().Get("fromYear"))
+		to, err2 := strconv.Atoi(r.URL.Query().Get("toYear"))
+		if err1 != nil || err2 != nil || from < 0 || to < 0 || from > 9999 || to > 9999 {
+			return nil, false
+		}
+		years = url.Values{"fromYear": {strconv.Itoa(from)}, "toYear": {strconv.Itoa(to)}}
 	}
 	size := 60
 	if s, err := strconv.Atoi(r.URL.Query().Get("size")); err == nil && s > 0 && s <= 500 {
@@ -160,7 +169,11 @@ func albumListParams(r *http.Request) (url.Values, bool) {
 	if o, err := strconv.Atoi(r.URL.Query().Get("offset")); err == nil && o >= 0 {
 		offset = o
 	}
-	return url.Values{"type": {t}, "size": {strconv.Itoa(size)}, "offset": {strconv.Itoa(offset)}}, true
+	q := url.Values{"type": {t}, "size": {strconv.Itoa(size)}, "offset": {strconv.Itoa(offset)}}
+	for k, v := range years {
+		q[k] = v
+	}
+	return q, true
 }
 
 func randomSongsParams(r *http.Request) (url.Values, bool) {
