@@ -251,10 +251,17 @@ function openChangelog(version, returnTo) {
   loadChangelog().then((list) => {
     const entries = Array.isArray(list) ? list : [];
     if (!entries.length) return body.replaceChildren(h("p", { class: "muted" }, t("news.empty")));
-    body.replaceChildren(...entries.map((r) => h("section", { class: r.version === version ? "news-rel current" : "news-rel" },
+    const rel = (r) => h("section", { class: r.version === version ? "news-rel current" : "news-rel" },
       h("h3", {}, h("span", { class: "news-ver" }, r.version), r.date ? h("span", { class: "news-date" }, r.date) : null,
         r.version === version ? h("span", { class: "tag" }, t("news.current")) : null),
-      h("ul", {}, (r[lang] || r.en || []).map((line) => h("li", {}, line))))));
+      h("ul", {}, (r[lang] || r.en || []).map((line) => h("li", {}, line))));
+    body.replaceChildren(...entries.slice(0, 3).map(rel));
+    if (entries.length > 3) {
+      const more = h("button", { class: "ghost news-more", type: "button", onclick: () => {
+        more.replaceWith(...entries.slice(3).map(rel));
+      } }, t("news.older"));
+      body.append(more);
+    }
   }).catch(() => body.replaceChildren(h("p", { class: "muted" }, t("news.failed"))));
 }
 

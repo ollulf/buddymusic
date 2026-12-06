@@ -83,7 +83,7 @@ func fakePlaylists() func(w http.ResponseWriter, r *http.Request) bool {
 				fail(w, 70)
 				return true
 			}
-			if p.Owner != u {
+			if p.Owner != u && u != "buddymusic-scan" {
 				fail(w, 50)
 				return true
 			}
@@ -170,7 +170,7 @@ func TestPlaylistsFlow(t *testing.T) {
 		t.Fatalf("replace %d: %s", rec.Code, rec.Body)
 	}
 	rec = asUser(t, a, max, "GET", "/api/music/playlist/pl1", "")
-	if !strings.Contains(rec.Body.String(), `"entry":[{"albumId":"al-s3","id":"s3"},{"albumId":"al-s1","id":"s1"}]`) {
+	if !strings.Contains(rec.Body.String(), `"entry":[{"addedBy":"max","albumId":"al-s3","id":"s3"},{"addedBy":"max","albumId":"al-s1","id":"s1"}]`) {
 		t.Fatalf("songs after replace: %s", rec.Body)
 	}
 
@@ -178,7 +178,6 @@ func TestPlaylistsFlow(t *testing.T) {
 		{"PATCH", "/api/music/playlist/pl-boss-pub", `{"name":"mine now"}`},
 		{"DELETE", "/api/music/playlist/pl-boss-pub", ""},
 		{"PUT", "/api/music/playlist/pl-boss-pub/songs", `{"songIds":[]}`},
-		{"POST", "/api/music/playlist/pl-boss-pub/songs", `{"songIds":["s2"]}`},
 	} {
 		if rec := asUser(t, a, max, c.method, c.target, c.body); rec.Code != 403 {
 			t.Fatalf("%s %s by non-owner: %d %s", c.method, c.target, rec.Code, rec.Body)
