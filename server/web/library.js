@@ -574,7 +574,7 @@ function newGrid(n) {
 }
 
 function homeSections() {
-  if (libConcept === "b") return [newGrid(6), genreTiles(10), decadeRow()];
+  if (libConcept === "b") return [newGrid(4), genreTiles(10), decadeRow()];
   if (libConcept === "c") return [
     newShelf(16),
     shelf(t("library.recent"), shelfPath("recent", 12), null),

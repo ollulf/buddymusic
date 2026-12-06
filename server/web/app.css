@@ -250,6 +250,7 @@ h1 { font-size: var(--fs-xl); margin: 0; line-height: 1.25; color: var(--accent)
 .shelf-all { color: var(--accent); text-decoration: none; font-size: var(--fs-sm); white-space: nowrap; }
 .shelf-row { display: flex; gap: var(--sp-3); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--sp-2); scrollbar-width: thin; }
 .shelf-row > .album { flex: 0 0 140px; scroll-snap-align: start; }
+.shelf-row > .album .a-name { min-height: 0; -webkit-line-clamp: 1; line-clamp: 1; }
 .genre-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--sp-3); }
 .genre-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3); text-decoration: none; border: 2px solid var(--ink); background: var(--card); box-shadow: var(--bevel); color: var(--fg); }
 .genre-tile:hover, .genre-tile:focus-visible { border-color: var(--accent); }
