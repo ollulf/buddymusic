@@ -189,28 +189,46 @@ func findByAlbumFile(lib, rel string) ([]string, error) {
 			if !ar.IsDir() {
 				continue
 			}
-			c := filepath.Join(lib, u.Name(), ar.Name(), album, file)
-			st, err := os.Lstat(c)
-			if err != nil {
-				continue
-			}
-			if !st.Mode().IsRegular() {
-				if st.Mode()&os.ModeSymlink != 0 {
+			artistDir := filepath.Join(lib, u.Name(), ar.Name())
+			for _, dir := range albumMatches(artistDir, album) {
+				c := filepath.Join(artistDir, dir, file)
+				st, err := os.Lstat(c)
+				if err != nil {
+					continue
+				}
+				if !st.Mode().IsRegular() {
+					if st.Mode()&os.ModeSymlink != 0 {
+						return nil, errOutside
+					}
+					continue
+				}
+				real, err := filepath.EvalSymlinks(c)
+				if err != nil {
+					continue
+				}
+				if !inside(lib, real) {
 					return nil, errOutside
 				}
-				continue
+				found = append(found, real)
 			}
-			real, err := filepath.EvalSymlinks(c)
-			if err != nil {
-				continue
-			}
-			if !inside(lib, real) {
-				return nil, errOutside
-			}
-			found = append(found, real)
 		}
 	}
 	return found, nil
+}
+
+func albumMatches(artistDir, album string) []string {
+	matches := []string{album}
+	entries, err := os.ReadDir(artistDir)
+	if err != nil {
+		return matches
+	}
+	want := folderKey(album)
+	for _, e := range entries {
+		if e.IsDir() && e.Name() != album && folderKey(e.Name()) == want {
+			matches = append(matches, e.Name())
+		}
+	}
+	return matches
 }
 
 func inside(root, p string) bool {
