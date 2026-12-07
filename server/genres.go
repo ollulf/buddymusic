@@ -111,39 +111,45 @@ func (a *App) handleAlbums(w http.ResponseWriter, r *http.Request, user string) 
 	}
 	limit, _ := strconv.Atoi(q.Get("size"))
 	skip, _ := strconv.Atoi(q.Get("offset"))
-	q.Set("size", "500")
-	q.Set("offset", "0")
 	creds, err := a.sessionCreds(r)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	body, err := a.nav.raw(r.Context(), "getAlbumList2.view", "albumList2", creds, q)
-	if err != nil {
-		writeMusicError(w, "getAlbumList2.view", err)
-		return
-	}
-	var list struct {
-		Album []json.RawMessage `json:"album"`
-	}
-	if err := json.Unmarshal(body, &list); err != nil {
-		writeMusicError(w, "getAlbumList2.view", err)
-		return
-	}
+	const chunk = 100
 	out := []json.RawMessage{}
-	for _, al := range list.Album {
-		if len(out) >= limit {
-			break
+	for start := 0; start < 500 && len(out) < limit; start += chunk {
+		q.Set("size", strconv.Itoa(chunk))
+		q.Set("offset", strconv.Itoa(start))
+		body, err := a.nav.raw(r.Context(), "getAlbumList2.view", "albumList2", creds, q)
+		if err != nil {
+			writeMusicError(w, "getAlbumList2.view", err)
+			return
 		}
-		for _, g := range albumGenres(al) {
-			if want[g] {
-				if skip > 0 {
-					skip--
-				} else {
-					out = append(out, al)
-				}
+		var list struct {
+			Album []json.RawMessage `json:"album"`
+		}
+		if err := json.Unmarshal(body, &list); err != nil {
+			writeMusicError(w, "getAlbumList2.view", err)
+			return
+		}
+		for _, al := range list.Album {
+			if len(out) >= limit {
 				break
 			}
+			for _, g := range albumGenres(al) {
+				if want[g] {
+					if skip > 0 {
+						skip--
+					} else {
+						out = append(out, al)
+					}
+					break
+				}
+			}
+		}
+		if len(list.Album) < chunk {
+			break
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"album": out})

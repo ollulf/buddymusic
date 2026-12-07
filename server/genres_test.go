@@ -34,7 +34,7 @@ func genreNav(w http.ResponseWriter, r *http.Request) bool {
 		w.Write([]byte(`{"subsonic-response":{"status":"ok","genres":{"genre":[{"value":"Techno","albumCount":2},{"value":"House","albumCount":3},{"value":"Hip-Hop","albumCount":4},{"value":"Krautrock","albumCount":1},{"value":"Empty","albumCount":0}]}}}`))
 		return true
 	case strings.HasSuffix(r.URL.Path, "/getAlbumList2.view"):
-		if r.URL.Query().Get("size") != "500" {
+		if s := r.URL.Query().Get("size"); s != "500" && s != "100" {
 			return false
 		}
 		w.Write([]byte(`{"subsonic-response":{"status":"ok","albumList2":{"album":[` +

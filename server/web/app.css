@@ -248,16 +248,8 @@ h1 { font-size: var(--fs-xl); margin: 0; line-height: 1.25; color: var(--accent)
 .shelf-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
 .shelf-head h2 { margin: 0; font-size: var(--fs-lg); }
 .shelf-all { color: var(--accent); text-decoration: none; font-size: var(--fs-sm); white-space: nowrap; }
-.shelf-row { display: flex; gap: var(--sp-3); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--sp-2); scrollbar-width: thin; }
-.shelf-row > .album { flex: 0 0 140px; scroll-snap-align: start; }
-.shelf-row > .album .a-name { min-height: 0; -webkit-line-clamp: 1; line-clamp: 1; }
-.genre-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--sp-3); }
-.genre-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3); text-decoration: none; border: 2px solid var(--ink); background: var(--card); box-shadow: var(--bevel); color: var(--fg); }
-.genre-tile:hover, .genre-tile:focus-visible { border-color: var(--accent); }
-.genre-tile .gt-name { font-weight: 600; font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.genre-tile .gt-count { color: var(--muted); font-size: var(--fs-sm); }
-.sort-row, .concept-bar { margin-bottom: var(--sp-3); align-items: center; }
-.sort-row .pill, .concept-bar .pill, .decade-row .pill { cursor: pointer; font: inherit; font-size: var(--fs-sm); white-space: nowrap; }
+.sort-row { margin-bottom: var(--sp-3); align-items: center; }
+.sort-row .pill, .decade-row .pill { cursor: pointer; font: inherit; font-size: var(--fs-sm); white-space: nowrap; }
 .album .a-name { font-weight: 600; font-size: var(--fs-lg); line-height: 1.2; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin-top: var(--sp-1); min-height: 2.4em; }
 @supports (grid-template-rows: subgrid) {
   .grid > .album { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 2px; align-content: start; }

@@ -1,5 +1,5 @@
 import { renderUpload } from "./upload.js";
-import { renderLibrary, setNewAlbums, setVinylAlbums, prefetchLibrary, dropLibraryPrefetch, filterButton, libraryHasFilter, setLibraryBack, libraryDefault } from "./library.js";
+import { renderLibrary, setNewAlbums, setVinylAlbums, prefetchLibrary, dropLibraryPrefetch, filterButton, libraryHasFilter, setLibraryBack } from "./library.js";
 import { renderSearch, searchBox } from "./search.js";
 import { renderFavorites } from "./favorites.js";
 import { renderQueue } from "./queue.js";
@@ -416,7 +416,7 @@ function showApp(user, admin, avatar, me = {}) {
   route();
 }
 
-const LIST_PAGES = new Set(["library/home", "library/newest", "library/artists", "playlists"]);
+const LIST_PAGES = new Set(["library/home", "library/newest", "library/recent", "library/artists", "playlists"]);
 const scrollPos = new Map();
 let currentPage = "";
 let currentHash = "";
@@ -427,8 +427,8 @@ let restoring = false;
 function libraryKey(parts) {
   const [kind, id] = parts;
   if ((kind === "album" || kind === "artist" || kind === "decade") && id) return `library/${kind}/${id}`;
-  if (kind === "artists" || kind === "newest" || (kind === "home" && libraryDefault === "home")) return `library/${kind}`;
-  return `library/${libraryDefault}`;
+  if (kind === "artists" || kind === "newest" || kind === "recent") return `library/${kind}`;
+  return "library/home";
 }
 
 function cancelScrollRestore() {
