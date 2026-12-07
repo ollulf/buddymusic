@@ -91,7 +91,7 @@ export function openCaseReel(opts = {}) {
     track.style.transform = `translateX(${centreOffset(wc)}px)`;
     wc.classList.add("won");
     slots.forEach((c, i) => { if (i !== WIN) c.classList.add("dim", i < WIN ? "step-l" : "step-r"); });
-    wc.append(sparkles());
+    wc.append(sparkles(wc.dataset.album));
     later(showWinner, reduced() ? 0 : GROW_MS);
   };
 

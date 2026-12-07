@@ -264,15 +264,14 @@ h1 { font-size: var(--fs-xl); margin: 0; line-height: 1.25; color: var(--accent)
 .album-info .actions { margin-top: var(--sp-2); flex-wrap: wrap; }
 .album-screen { display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-1); min-width: 0; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); width: 100%; max-width: 420px; min-height: 96px; position: relative; overflow: hidden; --lcd-fg: var(--screen-fg); --lcd-glow: color-mix(in srgb, var(--lcd-fg) 45%, transparent); background: color-mix(in srgb, var(--lcd-fg) 9%, #040506); border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px var(--screen-rim); color: var(--lcd-fg); text-shadow: 0 0 4px var(--lcd-glow); }
 .album-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .32) 0 1px, transparent 1px 3px); }
-.album-screen .album-artists { font-size: var(--fs-lg); line-height: 1.25; max-height: 2.5em; flex: none; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.album-screen .album-artists { font-size: var(--fs-lg); line-height: 1.25; flex: none; white-space: normal; overflow-wrap: anywhere; }
 .album-screen .album-artists a, .album-screen .album-artists .muted { color: var(--lcd-fg); text-decoration: none; }
 .album-screen .album-artists .muted { opacity: .72; }
 .album-screen .album-artists a { cursor: pointer; }
 .album-screen .album-artists a:hover, .album-screen .album-artists a:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
 .album-screen .album-meta { display: flex; flex-direction: column; color: var(--lcd-fg); opacity: .72; font-family: var(--num); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); line-height: 1.3; }
 .album-screen .am-sep { display: none; }
-.album-screen.open .album-artists { max-height: none; display: block; }
-.album-screen .am-v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.album-screen .am-v { white-space: normal; overflow-wrap: anywhere; }
 .uploaded-by { color: var(--muted); font: var(--fs-sm)/1.4 var(--pix); overflow-wrap: anywhere; }
 .songs { list-style: none; margin: 0; padding: 0; }
 .song-row { position: relative; overflow: hidden; touch-action: pan-y; border-bottom: 1px solid color-mix(in srgb, var(--fg) 9%, transparent); }
@@ -438,8 +437,6 @@ button.add-artist { font-size: var(--fs-xs); padding: 2px var(--sp-2); }
 .pl-count { position: absolute; z-index: var(--z-ribbon); left: 54px; top: 58px; padding: 0 4px; background: var(--orange); color: var(--ink); border: 2px solid var(--ink); font-family: var(--num, var(--pix)); font-size: var(--fs-xs); line-height: 14px; }
 .pl-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pl-text .s-title { font-weight: 700; }
-.pl-desc { font-size: var(--fs-sm); color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pl-desc.none { font-style: italic; opacity: .6; }
 .pl-meta { font-size: var(--fs-xs); color: var(--accent); letter-spacing: .5px; }
 .pl-by { font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .pl-pile .art.jc.pl-case { transition: none; } .pl-main:hover .pl-pile, .pl-main:focus-visible .pl-pile { --step: 7px; } .pl-main:hover .pl-front, .pl-main:focus-visible .pl-front { transform: none; } }
@@ -550,7 +547,7 @@ button.play-shuf[aria-pressed="true"] { color: var(--accent); background: var(--
 .friends-panel h3 { margin: 0; font-family: var(--mys); font-weight: 400; font-size: var(--fs-lg); color: var(--accent); letter-spacing: .02em; }
 .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); max-height: 260px; overflow-y: auto; }
 .friend { display: flex; gap: var(--sp-2); align-items: flex-start; min-width: 0; color: var(--muted); }
-.friend-pic { flex: none; margin-top: 5px; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--ink); background: var(--bg); color: var(--ph); overflow: hidden; }
+.friend-pic { flex: none; margin-top: 8px; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--ink); background: var(--bg); color: var(--ph); overflow: hidden; }
 .friend.online .friend-pic { color: var(--accent); }
 .friend-pic img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .friend:not(.online) .friend-pic img { opacity: .5; }
@@ -560,7 +557,7 @@ button.play-shuf[aria-pressed="true"] { color: var(--accent); background: var(--
 .friend.online .friend-name .dot { background: var(--ok); }
 .friend-handle { font-size: var(--fs-xs); }
 .friend-what { font-size: var(--fs-xs); line-height: 1.3; overflow-wrap: anywhere; }
-.friend-when { display: block; font-size: var(--fs-xs); line-height: 1.3; }
+.friend-when { display: block; margin-top: 3px; font-size: var(--fs-xs); line-height: 1.3; }
 .friend.playing .friend-what { color: var(--orange); }
 .friends-empty { margin: 0; font-size: var(--fs-xs); }
 .rec-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; display: grid; place-items: center; font-family: var(--num); font-size: 11px; line-height: 1; color: var(--accent-fg); background: var(--orange); border: 2px solid var(--ink); pointer-events: none; z-index: 1; }
@@ -616,6 +613,7 @@ body:has(footer.player.pb:not([hidden])) .settings-rail { bottom: calc(var(--pb-
 .settings-radios { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-2) 0; }
 .feedback-form { width: 100%; }
 .feedback-text { box-sizing: border-box; width: 100%; min-height: 96px; resize: vertical; font: inherit; font-size: var(--fs-sm); padding: var(--sp-2) var(--sp-2); color: var(--fg); background: var(--bg); border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 var(--shade); border-radius: 0; }
+@media (pointer: coarse), (max-width: 760px) { .feedback-text { font-size: max(16px, var(--fs-sm)); } }
 .feedback-list li > .feedback-msg { grid-column: 1 / -1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .feedback-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
 .settings-radios label { display: flex; align-items: baseline; gap: var(--sp-1); cursor: pointer; }
@@ -643,9 +641,6 @@ body:has(footer.player.pb:not([hidden])) .settings-rail { bottom: calc(var(--pb-
 .art.jc .holo { --p: .5; position: absolute; z-index: var(--z-glare); inset: 0; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, transparent 0 44%, rgb(255 255 255 / .18) 44% 46%, rgb(255 255 255 / .5) 46% 50%, rgb(255 255 255 / .18) 50% 52%, transparent 52%) 0 calc((1 - var(--p)) * 100%) / 100% 300% no-repeat, repeating-linear-gradient(45deg, rgb(255 111 200 / .16) 0 4px, rgb(255 205 117 / .16) 4px 8px, rgb(115 239 247 / .16) 8px 12px, rgb(65 166 246 / .14) 12px 16px) calc(var(--p) * 90px) 0; }
 .album.is-new .sparkles { position: absolute; z-index: var(--z-ribbon); top: 0; left: 0; width: 100%; aspect-ratio: 1; pointer-events: none; }
 .sparkles .sp { position: absolute; width: 14px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff3c9' d='M3 0h1v7H3zM0 3h7v1H0z'/%3E%3Cpath fill='%23ffffff' d='M2 2h3v3H2z'/%3E%3Cpath fill='%2373eff7' d='M3 3h1v1H3z'/%3E%3C/svg%3E") 0 0 / 100% 100%; image-rendering: pixelated; opacity: 0; animation: holo-twinkle 2.4s steps(1, end) infinite; }
-.sparkles .s1 { top: -8px; left: -8px; }
-.sparkles .s2 { top: 34%; right: -9px; animation-delay: .8s; }
-.sparkles .s3 { bottom: -7px; left: 44%; animation-delay: 1.6s; }
 @keyframes holo-twinkle { 0% { opacity: 0; transform: scale(.4); } 8% { opacity: 1; transform: scale(.7); } 16% { opacity: 1; transform: scale(1); } 26% { opacity: 1; transform: scale(.6); } 34%, 100% { opacity: 0; transform: scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .art.jc .holo { --p: .5 !important; } .sparkles .sp { animation: none; opacity: 1; } }
 

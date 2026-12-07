@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -62,5 +63,49 @@ func TestDeleteTrackStaysAdminOnlyForUploader(t *testing.T) {
 	rec := authed(t, a, httptest.NewRequest("DELETE", "/api/music/track/s1", nil))
 	if rec.Code != http.StatusForbidden || !exists(filepath.Join(a.cfg.LibraryDir(), paths["s1"])) {
 		t.Fatalf("track: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestDeleteAlbumGarbledFolderByUploader(t *testing.T) {
+	tagPaths := map[string]string{
+		"s1": "Ixi/Wählt NDW: Neue Deutsche Welle/01 - Hurra, hurra, die Schule brennt.flac",
+		"s2": "Ixi/Wählt NDW: Neue Deutsche Welle/05 - Eine Königin mit Rädern untendran.flac",
+	}
+	a := newTestAppWith(t, songNav(tagPaths, map[string][]string{"ndw": {"s1", "s2"}}))
+	dir := "max/Ixi/WÃ¤hlt NDW_ Neue Deutsche Welle"
+	real := []string{
+		dir + "/01 - Hurra, hurra, die Schule brennt.flac",
+		dir + "/05 - Eine Königin mit Rädern untendran.flac",
+	}
+	for i, p := range real {
+		writeFile(t, filepath.Join(a.cfg.LibraryDir(), p))
+		saveLibUpload(t, a, fmt.Sprintf("u%d", i), "max", "in-library", p, int64(i+1))
+	}
+	other := filepath.Join(a.cfg.LibraryDir(), "max/Ixi/Other/01 - Hurra, hurra, die Schule brennt.flac")
+	writeFile(t, other)
+	rec := authed(t, a, httptest.NewRequest("DELETE", "/api/music/album/ndw", nil))
+	if rec.Code != 200 {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	for _, p := range real {
+		if exists(filepath.Join(a.cfg.LibraryDir(), p)) {
+			t.Fatalf("%s not deleted", p)
+		}
+		matches, _ := filepath.Glob(filepath.Join(a.cfg.MusicRoot, "_trash", "*-ndw", p))
+		if len(matches) != 1 {
+			t.Fatalf("not in trash: %s", p)
+		}
+	}
+	if !exists(other) {
+		t.Fatal("other album touched")
+	}
+}
+
+func TestFolderKeyGarbled(t *testing.T) {
+	if folderKey("WÃ¤hlt NDW_ Neue Deutsche Welle") != folderKey("Wählt NDW: Neue Deutsche Welle") {
+		t.Fatal("garbled folder does not match tag name")
+	}
+	if folderKey("Café") != "Café" || folderKey("Other") == folderKey("Wählt NDW: Neue Deutsche Welle") {
+		t.Fatal("folder key changed a normal name")
 	}
 }

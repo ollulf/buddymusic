@@ -42,13 +42,35 @@ export function holo() {
   return el;
 }
 
-export function sparkles() {
+function seededRandom(seed) {
+  if (seed == null || seed === "") return Math.random;
+  let a = 2166136261;
+  for (const ch of String(seed)) a = Math.imul(a ^ ch.codePointAt(0), 16777619);
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function sparkles(seed) {
+  const rnd = seededRandom(seed);
   const el = document.createElement("span");
   el.className = "sparkles";
   el.setAttribute("aria-hidden", "true");
-  for (const n of [1, 2, 3]) {
+  const count = 3 + Math.floor(rnd() * 3);
+  const turn = rnd();
+  const dur = 2 + rnd() * 1.2;
+  for (let n = 0; n < count; n++) {
+    const ang = (turn + (n + 0.2 + rnd() * 0.6) / count) * Math.PI * 2;
+    const r = 0.42 + rnd() * 0.14;
+    const x = Math.max(-0.06, Math.min(1.06, 0.5 + Math.cos(ang) * r * 1.25));
+    const y = Math.max(-0.06, Math.min(1.06, 0.5 + Math.sin(ang) * r * 1.25));
+    const size = [7, 14, 14, 21][Math.floor(rnd() * 4)];
     const s = document.createElement("i");
-    s.className = `sp s${n}`;
+    s.className = "sp";
+    s.style.cssText = `left:calc(${(x * 100).toFixed(1)}% - ${size / 2}px);top:calc(${(y * 100).toFixed(1)}% - ${size / 2}px);width:${size}px;height:${size}px;animation-duration:${(dur + rnd() * 0.6).toFixed(2)}s;animation-delay:${((n / count) * dur + rnd() * 0.3).toFixed(2)}s`;
     el.append(s);
   }
   return el;
