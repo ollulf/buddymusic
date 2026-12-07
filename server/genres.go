@@ -49,7 +49,29 @@ func canonGenre(raw string) string {
 	if g, ok := genreAliases[strings.ToLower(s)]; ok {
 		return g
 	}
+	s = trimGenreFragment(s)
+	if s == "" {
+		return ""
+	}
+	if g, ok := genreAliases[strings.ToLower(s)]; ok {
+		return g
+	}
 	return s
+}
+
+func trimGenreFragment(s string) string {
+	for {
+		t := strings.TrimLeft(s, "&,/+ ")
+		t = strings.TrimRight(t, "&,/+ ")
+		low := strings.ToLower(t)
+		if strings.HasPrefix(low, "and ") {
+			t = t[4:]
+		}
+		if t == s {
+			return s
+		}
+		s = t
+	}
 }
 
 func splitGenres(raw string) []string {

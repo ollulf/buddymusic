@@ -15,6 +15,8 @@ func TestCanonGenre(t *testing.T) {
 		"Krautrock": "Krautrock", "": "",
 		"Rock N Roll": "Rock & Roll", "Rock 'n' Roll": "Rock & Roll", "Rockabilly": "Rock & Roll", "Rock": "Rock",
 		"Boogie-Woogie": "Boogie Woogie", "boogie woogie": "Boogie Woogie", "Swing": "Swing", "Big Band": "Swing", "Jazz": "Jazz",
+		"& Country": "Folk, World, & Country", "& country": "Folk, World, & Country", "&country": "Folk, World, & Country",
+		"and country": "Folk, World, & Country", "World,": "Folk, World, & Country", "/ Soul": "Funk / Soul", "&": "",
 	}
 	for in, want := range cases {
 		if got := canonGenre(in); got != want {
@@ -25,6 +27,17 @@ func TestCanonGenre(t *testing.T) {
 		if canonGenre(g) != g {
 			t.Errorf("list genre %q not stable", g)
 		}
+	}
+}
+
+func TestAlbumGenresSplitFolk(t *testing.T) {
+	got := albumGenres([]byte(`{"genres":[{"name":"Folk"},{"name":"World"},{"name":"& Country"}]}`))
+	if len(got) != 1 || got[0] != "Folk, World, & Country" {
+		t.Errorf("got %v", got)
+	}
+	got = albumGenres([]byte(`{"genre":"Folk, World, & Country"}`))
+	if len(got) != 1 || got[0] != "Folk, World, & Country" {
+		t.Errorf("whole: got %v", got)
 	}
 }
 
