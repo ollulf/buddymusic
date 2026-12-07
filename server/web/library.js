@@ -13,7 +13,9 @@ const deletedSongs = new Set();
 const deletedAlbums = new Set();
 const liveAlbums = (list) => (list || []).filter((al) => !deletedAlbums.has(al.id));
 
-const LISTS = [["newest", t("library.new")], ["artists", t("library.artists")]];
+const LISTS = [["home", t("library.home")], ["newest", t("library.all")], ["artists", t("library.artists")]];
+const DEFAULT_LIST = "home";
+const EXTRA_LISTS = ["recent"];
 
 const EAGER_COVERS = 12;
 
@@ -274,7 +276,24 @@ const genreSel = new Set();
 let genresPromise = null;
 const genreQuery = () => [...genreSel].map((g) => `&genre=${encodeURIComponent(g)}`).join("");
 const PAGE = 60;
-const albumsPath = (kind, offset = 0) => `/api/music/albums?type=${kind}&size=${PAGE}${offset ? `&offset=${offset}` : ""}${genreQuery()}`;
+const SORT_KEY = "bm.libSort";
+const SORTS = ["added", "yearDesc", "yearAsc"];
+let sortMode = (() => { try { const v = sessionStorage.getItem(SORT_KEY); return SORTS.includes(v) ? v : "added"; } catch { return "added"; } })();
+let curDecade = 0;
+
+function setSort(v) {
+  sortMode = v;
+  try { sessionStorage.setItem(SORT_KEY, v); } catch {}
+}
+
+function listType(kind) {
+  if (kind === "decade") return `byYear&fromYear=${curDecade}&toYear=${curDecade + 9}`;
+  if (kind === "newest" && sortMode === "yearDesc") return "byYear&fromYear=9999&toYear=0";
+  if (kind === "newest" && sortMode === "yearAsc") return "byYear&fromYear=0&toYear=9999";
+  return kind;
+}
+
+const albumsPath = (kind, offset = 0) => `/api/music/albums?type=${listType(kind)}&size=${PAGE}${offset ? `&offset=${offset}` : ""}${genreQuery()}`;
 
 function loadGenres() {
   if (!genresPromise) {
@@ -373,8 +392,8 @@ async function genreArtists() {
 }
 
 export function prefetchLibrary(parts) {
-  const kind = parts[0] || "newest";
-  if (kind === "artists" || !LISTS.some(([k]) => k === kind)) return;
+  const kind = parts[0] || DEFAULT_LIST;
+  if (kind === "artists" || kind === "home" || !(LISTS.some(([k]) => k === kind) || EXTRA_LISTS.includes(kind))) return;
   const path = albumsPath(kind);
   const promise = api(path);
   promise.catch(() => {});
@@ -410,10 +429,15 @@ async function renderLists(container, kind, opts) {
     }
     const data = await albumsFor(kind);
     const albums = liveAlbums(data.album);
+    if (!albums.length && (kind === "decade" || kind === "recent")) {
+      body.replaceWith(h("div", {}, listHead(kind), h("div", { class: "card muted" }, t("library.noAlbums"))));
+      return;
+    }
     if (!albums.length) {
       body.replaceWith(genreSel.size ? genreEmpty("genre.noAlbums") : h("div", { class: "card muted" }, t("library.noAlbums")));
       return;
     }
+    const top = kind === "decade" || kind === "recent" ? listHead(kind) : kind === "newest" ? sortRow(() => renderLists(container, kind, opts)) : null;
     const grid = h("div", { class: "grid" }, albums.map(albumCard));
     let offset = (data.album || []).length;
     const more = h("button", { class: "ghost", type: "button" }, t("library.moreAlbums"));
@@ -433,10 +457,84 @@ async function renderLists(container, kind, opts) {
       more.disabled = false;
       more.textContent = t("library.moreAlbums");
     });
-    body.replaceWith(h("div", {}, grid, offset >= PAGE ? h("div", { class: "more-wrap" }, more) : null));
+    body.replaceWith(h("div", {}, top, grid, offset >= PAGE ? h("div", { class: "more-wrap" }, more) : null));
   } catch (e) {
     body.replaceWith(failBox(e, opts));
   }
+}
+
+function sortRow(onChange) {
+  const label = { added: t("library.sortAdded"), yearDesc: t("library.sortYearDesc"), yearAsc: t("library.sortYearAsc") };
+  return h("div", { class: "filter-row sort-row", role: "group", "aria-label": t("library.sort") },
+    h("span", { class: "muted" }, t("library.sort")),
+    SORTS.map((k) => h("button", { type: "button", class: `pill${k === sortMode ? " on" : ""}`, "aria-pressed": String(k === sortMode), onclick: () => { setSort(k); onChange(); } }, label[k])));
+}
+
+function listHead(kind) {
+  const title = kind === "recent" ? t("library.recent") : t("library.decade", { n: curDecade });
+  return h("div", { class: "shelf-head" }, h("h2", {}, title), h("a", { class: "shelf-all", href: "#/library/home" }, t("library.back")));
+}
+
+const shelfPath = (type, size, genre, offset = 0) => `/api/music/albums?type=${type}&size=${size}${offset ? `&offset=${offset}` : ""}${genre ? `&genre=${encodeURIComponent(genre)}` : ""}`;
+
+function section(title, link, load) {
+  const grid = h("div", { class: "grid" }, h("div", { class: "muted" }, t("common.loading")));
+  const head = h("div", { class: "shelf-head" }, h("h2", {}, title),
+    link ? h("a", { class: "shelf-all", href: link.href, onclick: link.onclick }, t("library.showAll")) : null);
+  const sec = h("section", { class: "shelf" }, head, grid);
+  load().then((list) => {
+    if (!list.length) { sec.remove(); return; }
+    grid.replaceChildren(...list.map((al, i) => albumCard(al, link ? EAGER_COVERS : i)));
+  }).catch(() => sec.remove());
+  return sec;
+}
+
+const NEW_PAGE = 100;
+
+async function allNewAlbums() {
+  const out = [];
+  for (let offset = 0; offset < 1000; offset += NEW_PAGE) {
+    const page = liveAlbums((await api(shelfPath("newest", NEW_PAGE, "", offset))).album);
+    out.push(...page.filter(isNewAlbum));
+    const oldest = Date.parse(page.length ? page[page.length - 1].created || "" : "");
+    if (page.length < NEW_PAGE || !(oldest > newSince)) break;
+  }
+  return out;
+}
+
+function newSection() {
+  return section(t("library.newAlbums"), null, allNewAlbums);
+}
+
+const firstFour = (path) => () => api(path).then((d) => liveAlbums(d.album).slice(0, 4));
+
+function recentSection() {
+  return section(t("library.recent"), { href: "#/library/recent", onclick: () => genreSel.clear() }, firstFour(shelfPath("recent", 8)));
+}
+
+const TOP_GENRES = 8;
+
+function genreSections() {
+  const wrap = h("div", { class: "shelves" });
+  loadGenres().then((d) => {
+    wrap.replaceChildren(...(d.genres || []).filter((g) => g.albums > 0).slice(0, TOP_GENRES).map((g) =>
+      section(g.name, { href: "#/library/newest", onclick: () => { filterByGenre(g.name); setSort("added"); } }, firstFour(shelfPath("newest", 6, g.name)))));
+  }).catch(() => {});
+  return wrap;
+}
+
+const DECADES = [2020, 2010, 2000, 1990, 1980, 1970, 1960];
+
+function decadeRow() {
+  return h("section", { class: "shelf" }, h("div", { class: "shelf-head" }, h("h2", {}, t("library.decades"))),
+    h("div", { class: "filter-row decade-row" }, DECADES.map((y) => h("a", { class: "pill", href: `#/library/decade/${y}` }, t("library.decade", { n: y })))));
+}
+
+function renderHome(container) {
+  const goList = () => { location.hash = "#/library/newest"; };
+  const all = h("a", { class: "shelf-all", href: "#/library/newest", onclick: () => { genreSel.clear(); setSort("added"); } }, `${t("library.all")} ›`);
+  container.replaceChildren(filterPanelEl("home", goList),
+    h("div", { class: "lib-home" }, newSection(), recentSection(), genreSections(), decadeRow(), h("div", { class: "more-wrap" }, all)));
 }
 
 const DELETE_ERRORS = {
@@ -577,5 +675,11 @@ export function renderLibrary(container, parts, opts = {}) {
   const [kind, id] = parts;
   if (kind === "album" && id) return renderAlbum(container, id, opts);
   if (kind === "artist" && id) return renderArtist(container, id, opts);
-  return renderLists(container, LISTS.some(([k]) => k === kind) ? kind : "newest", opts);
+  if (kind === "decade" && /^\d{4}$/.test(id || "")) {
+    curDecade = Number(id);
+    return renderLists(container, "decade", opts);
+  }
+  const list = LISTS.some(([k]) => k === kind) || EXTRA_LISTS.includes(kind) ? kind : DEFAULT_LIST;
+  if (list === "home") return renderHome(container);
+  return renderLists(container, list, opts);
 }

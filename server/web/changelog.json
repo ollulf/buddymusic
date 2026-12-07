@@ -1,26 +1,26 @@
 [
   {
-    "version": "1.0.0712.3",
+    "version": "1.0.0712.4",
     "date": "2026-12-07",
     "en": [
-      "Album covers: any JPG works now, also photos from phones and the web",
-      "A song can no longer end up twice in a playlist",
-      "The add-to-playlist window closes right after you pick a playlist",
+      "New Library page: all new albums at the top, then recently played and your big genres, each with Show all",
+      "Sort All albums by release year, newest or oldest first",
       "Swipe the disc down to shrink the player to the mini disc",
-      "Albums with garbled folder names can be deleted again",
-      "Long artist names wrap instead of being cut off",
       "New albums sparkle in different spots",
+      "Album covers: any JPG works now, also photos from phones and the web",
+      "A song can no longer end up twice in a playlist, and the add window closes right away",
+      "Albums with garbled folder names can be deleted again, and long artist names wrap",
       "Cleaner look: no white ring on the disc, no counts on the Favorites switch, no playlist descriptions",
       "Feedback form no longer zooms in on iPhone, and the activity list has more room"
     ],
     "de": [
-      "Albumcover: jedes JPG funktioniert jetzt, auch Fotos vom Handy und aus dem Netz",
-      "Ein Song landet nicht mehr doppelt in einer Playlist",
-      "Das Fenster zum Hinzufügen schließt sich sofort, wenn du eine Playlist wählst",
+      "Neue Bibliothek: alle neuen Alben oben, darunter zuletzt gehört und deine großen Genres, jeweils mit Alle anzeigen",
+      "Alle Alben nach Erscheinungsjahr sortieren, neueste oder älteste zuerst",
       "Wische die Platte nach unten, um den Player zur Mini-Platte zu verkleinern",
-      "Alben mit kaputten Ordnernamen lassen sich wieder löschen",
-      "Lange Künstlernamen werden umgebrochen statt abgeschnitten",
       "Neue Alben funkeln an unterschiedlichen Stellen",
+      "Albumcover: jedes JPG funktioniert jetzt, auch Fotos vom Handy und aus dem Netz",
+      "Ein Song landet nicht mehr doppelt in einer Playlist, und das Fenster zum Hinzufügen schließt sich sofort",
+      "Alben mit kaputten Ordnernamen lassen sich wieder löschen, und lange Künstlernamen werden umgebrochen",
       "Aufgeräumter: kein weißer Ring an der Platte, keine Zahlen am Favoriten-Schalter, keine Playlist-Beschreibungen",
       "Das Feedback-Feld zoomt auf dem iPhone nicht mehr, und die Aktivitätsliste hat mehr Platz"
     ]

@@ -416,7 +416,7 @@ function showApp(user, admin, avatar, me = {}) {
   route();
 }
 
-const LIST_PAGES = new Set(["library/newest", "library/artists", "playlists"]);
+const LIST_PAGES = new Set(["library/home", "library/newest", "library/recent", "library/artists", "playlists"]);
 const scrollPos = new Map();
 let currentPage = "";
 let currentHash = "";
@@ -426,8 +426,9 @@ let restoring = false;
 
 function libraryKey(parts) {
   const [kind, id] = parts;
-  if ((kind === "album" || kind === "artist") && id) return `library/${kind}/${id}`;
-  return kind === "artists" ? "library/artists" : "library/newest";
+  if ((kind === "album" || kind === "artist" || kind === "decade") && id) return `library/${kind}/${id}`;
+  if (kind === "artists" || kind === "newest" || kind === "recent") return `library/${kind}`;
+  return "library/home";
 }
 
 function cancelScrollRestore() {
