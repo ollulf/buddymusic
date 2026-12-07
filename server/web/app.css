@@ -413,7 +413,7 @@ button.add-artist { font-size: var(--fs-xs); padding: 2px var(--sp-2); }
 @media (max-width: 520px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
   .album .a-name { font-size: var(--fs-lg); }
-  .album .a-sub { font-size: var(--fs-sm); }
+  .album .a-sub { font-size: var(--fs-sm); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
   .album-head { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: stretch; gap: var(--sp-2) var(--sp-3); }
   .album-head > .art.big { grid-column: 1; grid-row: 1; width: 128px; align-self: start; }
   .album-info { display: contents; }
@@ -555,7 +555,7 @@ button.play-shuf[aria-pressed="true"] { color: var(--accent); background: var(--
 .friends-panel h3 { margin: 0; font-family: var(--mys); font-weight: 400; font-size: var(--fs-lg); color: var(--accent); letter-spacing: .02em; }
 .friends { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); max-height: 260px; overflow-y: auto; }
 .friend { display: flex; gap: var(--sp-2); align-items: flex-start; min-width: 0; color: var(--muted); }
-.friend-pic { flex: none; margin-top: 8px; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--ink); background: var(--bg); color: var(--ph); overflow: hidden; }
+.friend-pic { flex: none; margin-top: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--ink); background: var(--bg); color: var(--ph); overflow: hidden; }
 .friend.online .friend-pic { color: var(--accent); }
 .friend-pic img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .friend:not(.online) .friend-pic img { opacity: .5; }
@@ -1047,12 +1047,10 @@ dialog.sheet.case-reel { --cw: 96px; width: min(640px, calc(100vw - 32px)); max-
   .pb-min::before, .pb-restore::before { content: ""; width: 22px; height: 22px; background: currentColor; --i-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='2' width='8' height='1'/%3E%3Crect x='1' y='3' width='6' height='1'/%3E%3Crect x='2' y='4' width='4' height='1'/%3E%3Crect x='3' y='5' width='2' height='1'/%3E%3C/svg%3E"); -webkit-mask: var(--i-down) center / 22px 22px no-repeat; mask: var(--i-down) center / 22px 22px no-repeat; }
   .pb-restore::before { transform: rotate(180deg); }
   .pb-min:focus-visible, .pb-restore:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  footer.player.pb:not(.full):not(.min) .pb-min { display: grid; }
   footer.player.pb.min:not(.full) .pb-restore { display: grid; }
   footer.player.pb.min:not(.full) { height: 0; }
   footer.player.pb.min:not(.full)::before, footer.player.pb.min:not(.full) > :not(.pb-restore):not(.pb-bay) { display: none; }
   :root:has(footer.player.pb.min:not(.full):not([hidden])) { --pb-clear: calc(var(--sb) + 96px); }
-  footer.player.pb .pb-min { right: 18px; top: 14px; width: 40px; height: 34px; }
   footer.player.pb.min:not(.full) .pb-bay { position: fixed; left: auto; right: 14px; bottom: calc(var(--sb) + 14px); width: 72px; height: 72px; overflow: visible; }
   footer.player.pb.min:not(.full) .pb-disc { left: 0; bottom: 0; margin: 0; width: 100%; height: 100%; transform: none; filter: drop-shadow(3px 3px 0 rgb(0 0 0 / .55)); }
   footer.player.pb.min:not(.full) .pb-label .hole { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px rgb(255 243 201 / .75), 0 0 0 6px var(--ink); }
