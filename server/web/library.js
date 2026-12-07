@@ -108,17 +108,33 @@ export function setNewAlbums(since, own, opened, renewed) {
   renewedAlbums = new Map(Object.entries(renewed || {}).map(([id, at]) => [id, Number(at) * 1000]));
 }
 
-function markAlbumOpened(al) {
-  if (!al.id || !isNewAlbum(al)) return;
-  openedAlbums.add(al.id);
+function clearNewCards(ids) {
+  const hrefs = new Set(ids.map((id) => `#/library/album/${encodeURIComponent(id)}`));
   for (const card of document.querySelectorAll("a.album.is-new")) {
-    if (card.getAttribute("href") !== `#/library/album/${encodeURIComponent(al.id)}`) continue;
+    if (!hrefs.has(card.getAttribute("href"))) continue;
     card.classList.remove("is-new");
     card.querySelector(".new-ribbon")?.remove();
     card.querySelector(".sparkles")?.remove();
     unholo(card.querySelector(".holo"));
   }
+}
+
+function markAlbumOpened(al) {
+  if (!al.id || !isNewAlbum(al)) return;
+  openedAlbums.add(al.id);
+  clearNewCards([al.id]);
   fetch(`/api/music/album/${encodeURIComponent(al.id)}/opened`, { method: "POST" }).catch(() => {});
+}
+
+const OPENED_BATCH = 1000;
+
+async function markAllSeen(albums) {
+  const ids = [...new Set(albums.map((al) => al.id).filter(Boolean))].filter((id) => !openedAlbums.has(id));
+  for (let i = 0; i < ids.length; i += OPENED_BATCH) {
+    await apiJSON("POST", "/api/music/albums/opened", { ids: ids.slice(i, i + OPENED_BATCH) });
+  }
+  ids.forEach((id) => openedAlbums.add(id));
+  clearNewCards(ids);
 }
 
 function isNewAlbum(al) {
@@ -503,7 +519,25 @@ async function allNewAlbums() {
 }
 
 function newSection() {
-  return section(t("library.newAlbums"), null, allNewAlbums);
+  let albums = [];
+  const btn = h("button", { type: "button", class: "shelf-all shelf-btn", hidden: true }, t("library.markAllSeen"));
+  const sec = section(t("library.newAlbums"), null, () => allNewAlbums().then((list) => {
+    albums = list;
+    btn.hidden = !list.length;
+    return list;
+  }));
+  btn.onclick = async () => {
+    btn.disabled = true;
+    try {
+      await markAllSeen(albums);
+      sec.remove();
+    } catch (e) {
+      btn.disabled = false;
+      if (!(e instanceof Unauthorized)) alert(t("library.markAllSeenFailed"));
+    }
+  };
+  sec.querySelector(".shelf-head").append(btn);
+  return sec;
 }
 
 const firstFour = (path) => () => api(path).then((d) => liveAlbums(d.album).slice(0, 4));

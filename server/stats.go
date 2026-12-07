@@ -132,6 +132,21 @@ ON CONFLICT(user, album_id) DO UPDATE SET opened_at = excluded.opened_at`, user,
 	return err
 }
 
+func (s *Store) MarkAlbumsOpened(user string, albumIDs []string, at time.Time) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range albumIDs {
+		if _, err := tx.Exec(`INSERT INTO album_opened (user, album_id, opened_at) VALUES (?, ?, ?)
+ON CONFLICT(user, album_id) DO UPDATE SET opened_at = excluded.opened_at`, user, id, at.Unix()); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 func (s *Store) OpenedAlbums(user string) []string {
 	out := []string{}
 	rows, err := s.db.Query(`SELECT album_id FROM album_opened WHERE user = ? ORDER BY album_id`, user)

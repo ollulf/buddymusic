@@ -3,8 +3,10 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -150,5 +152,47 @@ func TestAlbumOpenedEndpoint(t *testing.T) {
 	}
 	if got := a.store.OpenedAlbums("someone-else"); len(got) != 0 {
 		t.Fatalf("opened leaked to other user: %v", got)
+	}
+}
+
+func TestAlbumsOpenedBatchEndpoint(t *testing.T) {
+	a := newTestApp(t)
+	post := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/api/music/albums/opened", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		return authed(t, a, req)
+	}
+	if rec := post(`{"ids":["al-1","al-2","al-1"]}`); rec.Code != 204 {
+		t.Fatalf("batch opened: %d %s", rec.Code, rec.Body)
+	}
+	rec := authed(t, a, httptest.NewRequest("GET", "/api/me", nil))
+	var me meOpened
+	if err := json.Unmarshal(rec.Body.Bytes(), &me); err != nil {
+		t.Fatal(err)
+	}
+	if len(me.OpenedAlbums) != 2 || me.OpenedAlbums[0] != "al-1" || me.OpenedAlbums[1] != "al-2" {
+		t.Fatalf("openedAlbums: %v", me.OpenedAlbums)
+	}
+	tooMany := make([]string, maxOpenedBatch+1)
+	for i := range tooMany {
+		tooMany[i] = fmt.Sprintf("al-%d", i)
+	}
+	big, _ := json.Marshal(map[string][]string{"ids": tooMany})
+	for name, body := range map[string]string{
+		"not json":   `nope`,
+		"empty":      `{"ids":[]}`,
+		"missing":    `{}`,
+		"bad id":     `{"ids":["../x"]}`,
+		"wrong type": `{"ids":"al-1"}`,
+		"too many":   string(big),
+	} {
+		if rec := post(body); rec.Code != 400 {
+			t.Fatalf("%s: got %d", name, rec.Code)
+		}
+	}
+	rec = authed(t, a, httptest.NewRequest("GET", "/api/me", nil))
+	json.Unmarshal(rec.Body.Bytes(), &me)
+	if len(me.OpenedAlbums) != 2 {
+		t.Fatalf("bad input changed openedAlbums: %v", me.OpenedAlbums)
 	}
 }
