@@ -524,13 +524,14 @@ function newSection() {
   const sec = section(t("library.newAlbums"), null, () => allNewAlbums().then((list) => {
     albums = list;
     btn.hidden = !list.length;
+    if (!list.length) sec.replaceWith(newestSection());
     return list;
   }));
   btn.onclick = async () => {
     btn.disabled = true;
     try {
       await markAllSeen(albums);
-      sec.remove();
+      sec.replaceWith(newestSection());
     } catch (e) {
       btn.disabled = false;
       if (!(e instanceof Unauthorized)) alert(t("library.markAllSeenFailed"));
@@ -541,6 +542,10 @@ function newSection() {
 }
 
 const firstFour = (path) => () => api(path).then((d) => liveAlbums(d.album).slice(0, 4));
+
+function newestSection() {
+  return section(t("library.newestUploads"), { href: "#/library/newest", onclick: () => { genreSel.clear(); setSort("added"); } }, firstFour(shelfPath("newest", 8)));
+}
 
 function recentSection() {
   return section(t("library.recent"), { href: "#/library/recent", onclick: () => genreSel.clear() }, firstFour(shelfPath("recent", 8)));
