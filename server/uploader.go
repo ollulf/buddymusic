@@ -285,6 +285,27 @@ func (a *App) handleAlbumOpened(w http.ResponseWriter, r *http.Request, user str
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const maxOpenedBatch = 1000
+
+func (a *App) handleAlbumsOpened(w http.ResponseWriter, r *http.Request, user string) {
+	var body struct {
+		IDs []string `json:"ids"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if len(body.IDs) == 0 || len(body.IDs) > maxOpenedBatch || !validIDs(body.IDs) {
+		writeError(w, http.StatusBadRequest, "bad-request")
+		return
+	}
+	if err := a.store.MarkAlbumsOpened(user, body.IDs, time.Now()); err != nil {
+		log.Printf("mark albums opened: %v", err)
+		writeError(w, http.StatusInternalServerError, "store")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *App) handleAlbumRenew(w http.ResponseWriter, r *http.Request, user string) {
 	if !a.cachedAdmin(r) {
 		writeError(w, http.StatusForbidden, "admin-only")

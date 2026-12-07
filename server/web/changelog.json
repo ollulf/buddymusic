@@ -1,10 +1,10 @@
 [
   {
-    "version": "1.0.0712.5",
+    "version": "1.0.0712.6",
     "date": "2026-12-07",
     "en": [
-      "New Library page: all new albums at the top, then recently played and your big genres, each with Show all",
-      "Sort All albums by release year, newest or oldest first",
+      "New Library page: new albums at the top (mark all as seen in one tap, then your newest uploads show), recently played and your big genres, each with Show all",
+      "Sort All albums by release year, newest or oldest first, and \"& Country\" is no longer its own genre",
       "Swipe the player down to shrink it to the mini disc, no extra arrow on phones",
       "New albums sparkle in different spots",
       "Album covers: any JPG works now, also photos from phones and the web",
@@ -14,8 +14,8 @@
       "Feedback form no longer zooms in on iPhone, and the activity list has more room"
     ],
     "de": [
-      "Neue Bibliothek: alle neuen Alben oben, darunter zuletzt gehört und deine großen Genres, jeweils mit Alle anzeigen",
-      "Alle Alben nach Erscheinungsjahr sortieren, neueste oder älteste zuerst",
+      "Neue Bibliothek: neue Alben oben (mit einem Tipp alle als gesehen markieren, danach erscheinen die neuesten Uploads), zuletzt gehört und deine großen Genres, jeweils mit Alle anzeigen",
+      "Alle Alben nach Erscheinungsjahr sortieren, neueste oder älteste zuerst, und \"& Country\" ist kein eigenes Genre mehr",
       "Wische den Player nach unten, um ihn zur Mini-Platte zu verkleinern, ohne extra Pfeil auf dem Handy",
       "Neue Alben funkeln an unterschiedlichen Stellen",
       "Albumcover: jedes JPG funktioniert jetzt, auch Fotos vom Handy und aus dem Netz",
